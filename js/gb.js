@@ -226,7 +226,7 @@ export function setupGb(X) {
         // 내역 목록: 수입 먼저, PC는 이름 + 금액 3줄, 폰은 금액 2줄, 넘치면 +n
         const rows = other ? [] : [...dl.filter((e) => e.type === 'inc'), ...dl.filter(isE)];
         const lim = W ? 3 : 2;
-        const li = rows.slice(0, lim).map((e) => { const i = e.type === 'inc'; const amt = i ? e.amount : amtE(e); const v = `${i ? '+' : ''}${won(amt)}`; return `<span class="li${i ? ' i' : ''}${!W && amt >= 1000000 ? ' sm' : ''}">${W ? `<em>${esc(e.title || ((catOf(i ? 'inc' : 'exp', e.cat)?.subs || []).find((x) => x.id === e.sub)?.name) || catOf(i ? 'inc' : 'exp', e.cat)?.name || '')}</em>` : ''}<s>${v}</s></span>`; }).join('') + (rows.length > lim ? `<span class="more">+${rows.length - lim}</span>` : '');
+        const li = rows.slice(0, lim).map((e) => { const i = e.type === 'inc'; const amt = i ? e.amount : amtE(e); const v = `${i && W ? '+' : ''}${won(amt)}`; return `<span class="li${i ? ' i' : ''}">${W ? `<em>${esc(e.title || ((catOf(i ? 'inc' : 'exp', e.cat)?.subs || []).find((x) => x.id === e.sub)?.name) || catOf(i ? 'inc' : 'exp', e.cat)?.name || '')}</em>` : ''}<s>${v}</s></span>`; }).join('') + (rows.length > lim ? `<span class="more">+${rows.length - lim}</span>` : '');
         h += `<button class="${cls}${d > today ? ' fut' : ''}" data-act="gAddOn" data-d="${d}"><span class="n"><span data-act="gSelDay" data-d="${d}" role="button">${dn}</span>${pays.has(d) ? '<i>월급</i>' : ''}</span>${li}</button>`;
       });
       h += '</div>';

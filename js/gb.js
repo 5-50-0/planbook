@@ -325,8 +325,39 @@ export function setupGb(X) {
   }
 
   // ---------- 자산 ----------
+  // 통장 하나의 내역: 월급일 기간별, 금액 아래 그 내역 직후 잔액
+  function accDetail(a) {
+    const p = period(S.gbAccOff || 0), t = todayStr();
+    const isCard = a.type === 'card';
+    const fx = (e) => (e.type === 'inc' && e.acc === a.id ? e.amount : e.type === 'exp' && e.acc === a.id ? -amtE(e) : e.type === 'tr' ? (e.acc === a.id ? -amtE(e) : 0) + (e.to === a.id ? e.amount : 0) : 0);
+    const l = entries(p.start, p.end).filter((e) => e.acc === a.id || e.to === a.id).sort(sortE);
+    const past = l.filter((e) => e.date <= t);
+    const inS = sum(past.filter((e) => fx(e) > 0), fx), outS = sum(past.filter((e) => isE(e) && e.acc === a.id), amtE), trS = sum(past.filter((e) => e.type === 'tr' && e.acc === a.id && !e.asExp), amtE);
+    // 지난 내역의 잔액: 기간 끝(오늘이 안 지났으면 오늘)의 잔액에서 거꾸로
+    const runs = new Map();
+    if (!isCard) { let b = balance(a, p.end < t ? p.end : t); past.forEach((e, i) => { runs.set(i, b); b -= fx(e); }); }
+    const btn = `<button class="btn sm" data-act="gAccOpen" data-id="${a.id}">${isCard ? '카드 설정' : '잔액 · 설정'}</button>`;
+    let h = `<div class="head gadh"><div class="big" style="align-items:center"><button class="ico" aria-label="에셋북으로" data-act="gAccBack">${IC.l}</button><h1 class="word gadn">${esc(a.name)}</h1></div><div class="tools">${btn}</div></div>`;
+    h += `<div class="gpad gbot"><div class="gadb"><small>${isCard ? '남은 할부' : '현재 잔액'}</small><b>${won(balance(a))}</b><span><i style="background:${accColor(a)}"></i>${{ bank: '통장', saving: '저축', card: '신용카드' }[a.type] || ''}</span></div>`;
+    h += `<div class="gadp"><button class="ico" aria-label="이전 기간" data-act="gAccP">${IC.l}</button><b>${p.m + 1}월 (${md(p.start)} – ${md(p.end)})</b><button class="ico" aria-label="다음 기간" data-act="gAccN">${IC.r}</button></div>`;
+    h += isCard ? `<div class="gsum one"><div><small>쓴 돈</small><b class="gout">${won(outS)}</b></div></div>`
+      : `<div class="gsum"><div><small>들어옴</small><b class="gin">${won(inS)}</b></div><div><small>나감</small><b class="gout">${won(outS)}</b></div><div><small>이체</small><b>${won(trS)}</b></div></div>`;
+    if (!l.length) return h + '<p class="empty" style="padding:16px 2px">내역 없음</p></div>';
+    let last = '';
+    l.forEach((e) => {
+      if (e.date !== last) { last = e.date; h += `<div class="gadd ${dayClass(e.date)}">${md(e.date)} ${WD[parse(e.date).getDay()]}</div>`; }
+      const v = fx(e), i = past.indexOf(e);
+      const sub = e.type === 'tr' ? (e.acc === a.id ? `→ ${esc(accName(e.to))}` : `← ${esc(accName(e.acc))}`) : esc(catName(e.type, e.cat, e.sub));
+      const extra = e.n ? ` · ${e.n}개월 중 ${e.k}회` : '';
+      const act = e.src === 'fx' ? `data-act="gFxOpen" data-id="${e.id}"` : `data-act="gTxOpen" data-id="${e.id}"`;
+      h += `<button class="gadr ${e.date > t ? 'fut' : ''}" ${act}><span class="t">${esc(e.title || (e.type === 'tr' ? '이체' : catName(e.type, e.cat, e.sub)))}<small>${sub}${extra}</small></span><span class="a"><span class="${v > 0 ? 'gin' : v < 0 ? 'gout' : ''}">${v > 0 ? '+' : ''}${won(v)}</span>${runs.has(i) && i >= 0 ? `<small>${won(runs.get(i))}</small>` : ''}</span></button>`;
+    });
+    return h + '</div>';
+  }
   function assetPage() {
     const A = accs();
+    const cur = S.gbAccView && accOf(S.gbAccView);
+    if (cur && cur.type !== 'loan') return accDetail(cur);
     const bank = A.filter((a) => a.type === 'bank'), sav = A.filter((a) => a.type === 'saving'), card = A.filter((a) => a.type === 'card'), loan = A.filter((a) => a.type === 'loan');
     const bs = sum(bank, balance), ss = sum(sav, balance), cs = sum(card, balance), ls = sum(loan, balance);
     const net = bs + ss + cs + ls;
@@ -337,7 +368,7 @@ export function setupGb(X) {
     const parts = [...bank, ...sav, ...card, ...loan].map((a) => [a, Math.abs(balance(a))]).filter(([, v]) => v);
     h += `<div class="gstk">${parts.map(([a, v]) => `<i style="flex:${v / tot};background:${accColor(a)}"></i>`).join('')}</div>`;
     h += `<div class="glg">${parts.map(([a]) => `<span><i style="background:${accColor(a)}"></i>${esc(a.name)}</span>`).join('')}</div>`;
-    const arow = (a, sub = '') => `<button class="gac" data-act="gAccOpen" data-id="${a.id}"><span class="sw" style="background:${accColor(a)}"></span><span class="t">${esc(a.name)}${sub ? `<small>${sub}</small>` : ''}</span><span class="v">${a.type === 'card' ? '<small class="mut">낸 금액 / 남은 금액</small>' : won(balance(a))}</span></button>`;
+    const arow = (a, sub = '') => `<button class="gac" data-act="${a.type === 'loan' ? 'gAccOpen' : 'gAccShow'}" data-id="${a.id}"><span class="sw" style="background:${accColor(a)}"></span><span class="t">${esc(a.name)}${sub ? `<small>${sub}</small>` : ''}</span><span class="v">${a.type === 'card' ? '<small class="mut">낸 금액 / 남은 금액</small>' : won(balance(a))}</span></button>`;
     const fxIn = (a) => { const f = S.gbFixed.find((x) => x.type === 'tr' && x.to === a.id && (!x.end || x.end >= todayStr())); return f ? `매월 ${f.day}일 · ${won(f.amount)}` : ''; };
     h += `<div class="gsec"><span>통장</span><small>${won(bs)}</small></div>${bank.map((a) => arow(a)).join('') || '<p class="empty" style="padding:10px 2px">없음</p>'}`;
     h += `<div class="gsec"><span>저축</span><small>${won(ss)}</small></div>${sav.map((a) => arow(a, fxIn(a))).join('') || '<p class="empty" style="padding:10px 2px">없음</p>'}`;
@@ -717,7 +748,11 @@ export function setupGb(X) {
   const guardAcc = () => { if (!accs().length) { toast('먼저 통장이나 카드를 추가해 주세요'); S.gbView = 'set'; S.gbAcc.acc = true; render(); return false; } return true; };
   const ACT = {
     gMode: (el) => setMode(el.dataset.v),
-    gView: (el) => { S.gbView = el.dataset.v; if (S.sheet) closeSheet(); else render(); },
+    gView: (el) => { S.gbView = el.dataset.v; S.gbAccView = null; if (S.sheet) closeSheet(); else render(); },
+    gAccShow: (el) => { S.gbAccView = el.dataset.id; S.gbAccOff = 0; render(); window.scrollTo(0, 0); },
+    gAccBack: () => { S.gbAccView = null; render(); },
+    gAccP: () => { S.gbAccOff = (S.gbAccOff || 0) - 1; render(); },
+    gAccN: () => { S.gbAccOff = (S.gbAccOff || 0) + 1; render(); },
     gTab: (el) => { S.gbTab = el.dataset.v; render(); },
     gMPrev: () => shiftMonth(-1), gMNext: () => shiftMonth(1),
     gYPrev: () => { S.gbYear--; render(); }, gYNext: () => { S.gbYear++; render(); },

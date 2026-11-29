@@ -774,10 +774,12 @@ export function setupGb(X) {
       const sh = S.sheet, t = (sh.sug || [])[+el.dataset.i];
       if (!t) return;
       const d = sh.draft;
-      Object.assign(d, { title: t.title, cat: t.cat || '', sub: t.sub || '', acc: t.acc || d.acc, to: t.to || '', amount: t.inst > 1 ? d.amount || t.amount : t.amount, inst: 1 });
+      // 금액은 그때그때 달라서 불러오지 않음 (이름 · 분류 · 통장만). 고른 뒤 금액 칸으로
+      Object.assign(d, { title: t.title, cat: t.cat || '', sub: t.sub || '', acc: t.acc || d.acc, to: t.to || '', inst: 1 });
       if (t.acc && !accOf(t.acc)) d.acc = accs()[0]?.id || '';
       sh.sugOff = true;
       render();
+      setTimeout(() => document.getElementById('g_amount')?.focus(), 30);
     },
     gAsExp: (el) => { S.sheet.draft.asExp = el.dataset.v === 'y'; render(); },
     gInst: (el) => { const sh = S.sheet; if (el.dataset.v === 'c') { sh.instCustom = true; } else { sh.instCustom = false; sh.draft.inst = +el.dataset.v; } render(); },

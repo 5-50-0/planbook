@@ -558,7 +558,24 @@ export function setupGb(X) {
     ? `<div class="gfld"><label class="lb" for="g_${f}">${label}</label><div class="gdate"><input id="g_${f}" type="date" data-gf="${f}" value="${esc(val ?? '')}" ${extra}><span>${esc(val || '')}</span></div></div>`
     : `<div class="gfld"><label class="lb" for="g_${f}">${label}</label><input id="g_${f}" type="${type}" data-gf="${f}" value="${esc(val ?? '')}" ${extra}></div>`;
   const accOpts = (types) => accs().filter((a) => types.includes(a.type)).map((a) => [a.id, a.name]);
-  const amtBand = (color, d) => `<div class="band in gband" style="background:${color};color:${textOn(color)}"><input id="g_title" data-gf="title" value="${esc(d.title || '')}" ${KO} style="color:inherit"><input id="g_amount" data-gf="amount" inputmode="numeric" autocomplete="off" value="${d.amount ? commas(d.amount) : ''}" style="color:inherit"><button class="x" aria-label="닫기" data-act="close">${IC.x}</button></div>`;
+  const amtBand = (color, d) => `<div class="band in gband" style="background:${color};color:${textOn(color)}"><input id="g_title" data-gf="title" value="${esc(d.title || '')}" ${KO} style="color:inherit"><input id="g_amount" data-gf="amount" inputmode="numeric" autocomplete="off" value="${d.amount ? commas(d.amount) : ''}" style="color:inherit"><button class="gcalb" aria-label="계산기" data-act="gCalc">${CALC_IC}</button><button class="x" aria-label="닫기" data-act="close">${IC.x}</button></div>`;
+  // ---------- 계산기 (내역 금액) ----------
+  const CALC_IC = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="3" width="14" height="18"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg>';
+  const OPS = '+−×÷';
+  function calcEval(x) {
+    let t = String(x || '').replace(/,/g, '').replace(/[×xX*]/g, '*').replace(/÷|\//g, '/').replace(/[−-]/g, '-').replace(/\s/g, '');
+    t = t.replace(/[+\-*/]+$/, '');
+    if (!t || !/^[\d.+\-*/]+$/.test(t)) return null;
+    try { const v = Function(`"use strict";return (${t})`)(); return Number.isFinite(v) ? Math.round(v) : null; } catch (e) { return null; }
+  }
+  const hasOp = (v) => /\d\s*[+\-−*×xX/÷]\s*\d/.test(String(v || '').replace(/,/g, ''));
+  function calcPad(sh) {
+    if (sh.calc === undefined) return '';
+    const e = sh.calc, r = calcEval(e);
+    const show = e.replace(/\d+/g, (n) => Number(n).toLocaleString('ko-KR'));
+    const K = [['7'], ['8'], ['9'], ['÷', 'op'], ['4'], ['5'], ['6'], ['×', 'op'], ['1'], ['2'], ['3'], ['−', 'op'], ['00'], ['0'], ['⌫', 'op'], ['+', 'op'], ['C', 'op'], ['=', 'op'], ['넣기', 'ok']];
+    return `<div class="gcalc"><div class="ex">${esc(show) || '&nbsp;'}</div><div class="rs">${r === null ? '0' : won(r)}</div><div class="ks">${K.map(([k, c]) => `<button class="${c || ''}" data-act="gCk" data-v="${k}" aria-label="${k === '⌫' ? '지우기' : k}">${k}</button>`).join('')}</div></div>`;
+  }
   function catSel(kind, d) {
     const cs = catList(kind);
     const c = catOf(kind, d.cat);
@@ -731,7 +748,7 @@ export function setupGb(X) {
   }
   const dayHtml = () => { const d = S.sheet.d; return `${band('#111111', `${fmtMD(d)}${HOLIDAYS[d] ? ' · ' + HOLIDAYS[d] : ''}`)}<div style="margin-top:12px">${dayListG(d)}</div><button class="btn pri" style="width:100%;margin-top:8px" data-act="gNew" data-d="${d}">추가</button>`; };
   const xlsxHtml = () => { const sh = S.sheet; return `${band('#111111', '머니북 엑셀로 내보내기')}<div class="gform"><div class="two">${inp('시작', 'from', sh.from, 'date')}${inp('끝', 'to', sh.to, 'date')}</div></div>${errLine(sh)}<div class="acts"><button class="btn pri" data-act="gXlsxGo">내보내기</button></div>`; };
-  const sheets = { gtx: txHtml, gfx: fxHtml, gbud: budHtml, gbkey: budKeyHtml, gacc: accHtml, gcat: catHtml, gpick: pickHtml, gday: dayHtml, gxlsx: xlsxHtml };
+  const sheets = { gtx: () => txHtml() + calcPad(S.sheet), gfx: () => fxHtml() + calcPad(S.sheet), gbud: budHtml, gbkey: budKeyHtml, gacc: accHtml, gcat: catHtml, gpick: pickHtml, gday: dayHtml, gxlsx: xlsxHtml };
 
   function refCount(kind, id) {
     if (kind === 'acc') return S.gbTx.filter((t) => t.acc === id || t.to === id).length + S.gbFixed.filter((t) => t.acc === id || t.to === id).length;
@@ -780,6 +797,23 @@ export function setupGb(X) {
       sh.sugOff = true;
       render();
       setTimeout(() => document.getElementById('g_amount')?.focus(), 30);
+    },
+    gCalc: () => {
+      const sh = S.sheet; if (!sh) return;
+      if (sh.calc !== undefined) { delete sh.calc; render(); return; }
+      try { document.activeElement?.blur(); } catch (e) { /* 무시 */ }
+      sh.calc = sh.draft.amount ? String(sh.draft.amount) : ''; render();
+      setTimeout(() => document.querySelector('.gcalc')?.scrollIntoView({ block: 'end' }), 30);
+    },
+    gCk: (el) => {
+      const sh = S.sheet, k = el.dataset.v; let e = sh.calc || '';
+      if (k === '넣기') { const r = calcEval(e); if (r !== null) sh.draft.amount = Math.max(0, r); delete sh.calc; render(); return; }
+      if (k === 'C') e = '';
+      else if (k === '⌫') e = e.slice(0, -1);
+      else if (k === '=') { const r = calcEval(e); e = r === null ? e : String(r); }
+      else if (OPS.includes(k)) { if (!e) return; e = OPS.includes(e.slice(-1)) ? e.slice(0, -1) + k : e + k; }
+      else { if (e.length > 30) return; e += k; }
+      sh.calc = e; render();
     },
     gAsExp: (el) => { S.sheet.draft.asExp = el.dataset.v === 'y'; render(); },
     gInst: (el) => { const sh = S.sheet; if (el.dataset.v === 'c') { sh.instCustom = true; } else { sh.instCustom = false; sh.draft.inst = +el.dataset.v; } render(); },
@@ -1012,6 +1046,8 @@ export function setupGb(X) {
     if (!f) return false;
     const d = sh.draft || sh;
     if (el.type === 'date' && el.parentElement?.classList.contains('gdate')) { const sp = el.nextElementSibling; if (sp) sp.textContent = el.value; }
+    // 금액 칸에 식(12000+3500, 38500/3)을 치면 칸을 벗어날 때 계산
+    if (f === 'amount' && hasOp(el.value)) { if (!live) { const r = calcEval(el.value); if (r !== null) d.amount = Math.max(0, r); el.value = d.amount ? commas(d.amount) : ''; } return true; }
     if (f === 'amount' || f === 'bal' || f === 'fee') { d[f] = wonOf(el.value); if (!live) { el.value = d[f] ? commas(d[f]) : ''; if (sh.kind === 'gtx' && d.inst > 1) render(); } return true; }
     if (f === 'from' || f === 'to') { if (sh.kind === 'gxlsx') { sh[f] = el.value; return true; } }
     if (f === 'moveTo') { sh.moveTo = el.value; return true; }

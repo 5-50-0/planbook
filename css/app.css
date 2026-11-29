@@ -661,3 +661,14 @@ html.dark .sitem.lift{box-shadow:0 6px 18px rgba(255,255,255,.25)}
 .gadr.fut{opacity:.45}
 .gadr .t{flex:1;min-width:0;overflow:hidden}.gadr .t small{display:block;font-size:11.5px;color:#6B6B6B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gadr .a{text-align:right;flex:none}.gadr .a small{display:block;font-size:11px;color:#8A8A8A}
+
+/* 계산기 */
+.gcalb{width:34px;height:34px;flex:none;display:flex;align-items:center;justify-content:center;border:1.5px solid currentColor;color:inherit;opacity:.9}
+.gcalc{position:sticky;bottom:-18px;margin:14px -18px -18px;background:#fff;border-top:1.5px solid #111;padding:10px 14px 14px;font-variant-numeric:tabular-nums}
+.wide .gcalc{bottom:-22px;margin:16px -22px -22px}
+.gcalc .ex{font-size:14px;color:#6B6B6B;text-align:right;min-height:20px;word-break:break-all}
+.gcalc .rs{font-size:30px;font-weight:300;text-align:right;margin-bottom:8px}
+.gcalc .ks{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.gcalc .ks button{display:flex;align-items:center;justify-content:center;height:50px;border:1px solid #DADADA;font-size:20px;background:#fff}
+.gcalc .ks button.op{background:#F2F2F2}
+.gcalc .ks button.ok{margin:0;grid-column:span 2;background:#111;color:#fff;font-size:16px;border-color:#111}

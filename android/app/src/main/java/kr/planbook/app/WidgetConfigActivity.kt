@@ -18,7 +18,7 @@ import java.time.LocalDate
 // 위젯 길게 누르기 > 설정: 투명도 조절 (미리보기 바로 반영, 적용 누르면 위젯에 반영)
 class WidgetConfigActivity : Activity() {
     private var id = AppWidgetManager.INVALID_APPWIDGET_ID
-    private var alpha = 0
+    private var op = 0
     private var isMonth = true
     private lateinit var img: ImageView
     private lateinit var pct: TextView
@@ -31,7 +31,7 @@ class WidgetConfigActivity : Activity() {
         val mgr = AppWidgetManager.getInstance(this)
         isMonth = mgr.getAppWidgetInfo(id)?.provider?.className?.endsWith("MonthWidget") != false
         val m = Model(Store.loadData(this))
-        alpha = (Store.widgetAlpha(this, id) ?: m.widgetAlpha).coerceIn(0, 90)
+        op = (Store.widgetAlpha(this, id) ?: m.widgetAlpha).coerceIn(0, 90)
         val d = resources.displayMetrics.density
         val pc = m.pointColor
         fun px(v: Int) = (v * d).toInt()
@@ -44,7 +44,7 @@ class WidgetConfigActivity : Activity() {
         root.addView(pv)
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, px(14), 0, px(4)) }
         row.addView(TextView(this).apply { text = "투명도"; textSize = 14f; setTextColor(Color.parseColor("#222222")) })
-        val sb = SeekBar(this).apply { max = 9; progress = alpha / 10 }
+        val sb = SeekBar(this).apply { max = 9; progress = op / 10 }
         row.addView(sb, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         pct = TextView(this).apply { textSize = 14f; setTextColor(Color.parseColor("#222222")); gravity = Gravity.END; minWidth = px(40) }
         row.addView(pct)
@@ -63,13 +63,13 @@ class WidgetConfigActivity : Activity() {
         window?.setLayout((resources.displayMetrics.widthPixels * 0.9f).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT)
 
         sb.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(s: SeekBar?, v: Int, fromUser: Boolean) { alpha = v * 10; draw() }
+            override fun onProgressChanged(s: SeekBar?, v: Int, fromUser: Boolean) { op = v * 10; draw() }
             override fun onStartTrackingTouch(s: SeekBar?) {}
             override fun onStopTrackingTouch(s: SeekBar?) {}
         })
         cancel.setOnClickListener { finish() }
         ok.setOnClickListener {
-            Store.setWidgetAlpha(this, id, alpha)
+            Store.setWidgetAlpha(this, id, op)
             if (isMonth) Widgets.updateMonth(this, mgr, id) else Widgets.updateToday(this, mgr, id)
             setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
             finish()
@@ -78,9 +78,9 @@ class WidgetConfigActivity : Activity() {
     }
 
     private fun draw() {
-        pct.text = "$alpha%"
+        pct.text = "$op%"
         val m = Model(Store.loadData(this))
-        Render.theme(m, alpha)
+        Render.theme(m, op)
         val d = 2f
         val w = (resources.displayMetrics.widthPixels * 0.9f / resources.displayMetrics.density * d).toInt().coerceAtMost(900)
         val bmp = if (!m.hasData) Render.message(w, w / 2, d, "불러오는 중")

@@ -31,8 +31,12 @@ object Widgets {
     }
 
     private fun syncIntent(ctx: Context): PendingIntent {
-        val i = Intent(ctx, SyncReceiver::class.java).apply { action = "kr.planbook.SYNC" }
-        return PendingIntent.getBroadcast(ctx, 7, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        // 절전 상태에서도 막히지 않도록 보이지 않는 창을 열어 바로 받아 옴
+        val i = Intent(ctx, SyncActivity::class.java).apply {
+            action = "kr.planbook.SYNC"
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION or Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS
+        }
+        return PendingIntent.getActivity(ctx, 7, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 
     // 위젯 크기 (px)
@@ -111,6 +115,12 @@ object Widgets {
             .setInputData(workDataOf("manual" to manual))
         if (!manual) req.setConstraints(net)
         WorkManager.getInstance(ctx).enqueueUniqueWork("pb-now", ExistingWorkPolicy.REPLACE, req.build())
+    }
+
+    // 앱에서 나간 뒤 서버 저장이 끝날 즈음 한 번 더 받아 옴
+    fun syncLater(ctx: Context) {
+        val req = OneTimeWorkRequestBuilder<SyncWorker>().setConstraints(net).setInitialDelay(6, TimeUnit.SECONDS).build()
+        WorkManager.getInstance(ctx).enqueueUniqueWork("pb-later", ExistingWorkPolicy.REPLACE, req)
     }
 
     fun schedule(ctx: Context) {

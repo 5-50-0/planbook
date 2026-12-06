@@ -50,7 +50,7 @@ object Render {
     private fun base(w: Int, h: Int, dp: Float): Pair<Bitmap, Canvas> {
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val cv = Canvas(bmp)
-        val path = Path().apply { addRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), 22 * dp, 22 * dp, Path.Direction.CW) }
+        val path = Path().apply { addRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), Path.Direction.CW) }
         cv.clipPath(path)
         cv.drawColor(T.bg)
         return bmp to cv
@@ -180,7 +180,7 @@ object Render {
                 val other = d.monthValue != mo
                 if (d == today) {
                     val tw = maxOf(np.measureText(d.dayOfMonth.toString()) + 6 * dp, numSize + 6 * dp)
-                    cv.drawRoundRect(RectF(x + 1 * dp, top + 2 * dp, x + 1 * dp + tw, top + 2 * dp + numSize + 4 * dp), 4 * dp, 4 * dp, p(PC, 0f))
+                    cv.drawRect(RectF(x + 1 * dp, top + 2 * dp, x + 1 * dp + tw, top + 2 * dp + numSize + 4 * dp), p(PC, 0f))
                     np.color = Model.textOn(PC)
                     cv.drawText(d.dayOfMonth.toString(), x + 4 * dp, top + 2 * dp + numSize + 1 * dp, np)
                 } else {

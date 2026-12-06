@@ -31,5 +31,12 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_today_info" />
         </receiver>
         <receiver android:name=".SyncReceiver" android:exported="false" />
+        <activity
+            android:name=".SyncActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@style/SyncTheme" />
     </application>
 </manifest>

@@ -91,6 +91,7 @@ class MainActivity : AppCompatActivity() {
     override fun onPause() {
         super.onPause()
         Widgets.syncNow(this)
+        Widgets.syncLater(this)
     }
 
     inner class Bridge {

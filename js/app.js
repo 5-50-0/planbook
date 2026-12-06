@@ -8,7 +8,7 @@ import { occItems, occDates, nextOcc, ruleText, lunarToSolar } from './routine.j
 import { writeXlsx, buildIcs, downloadBlob, stampName } from './export.js';
 import { setupGb } from './gb.js';
 
-export const APP_VERSION = '1.8.2';
+export const APP_VERSION = '1.8.3';
 
 const NI = {
   month: '<rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="M3.5 9.5h17M8 2.5v4M16 2.5v4"/><circle cx="8" cy="14" r=".6"/><circle cx="12" cy="14" r=".6"/><circle cx="16" cy="14" r=".6"/><circle cx="8" cy="17.3" r=".6"/><circle cx="12" cy="17.3" r=".6"/>',
@@ -490,13 +490,6 @@ function settingsBody() {
     h += `<div class="setbox"><span class="lb">앱 테마</span>${seg('themeSet', [['light', '기본'], ['dark', '다크']], st.theme === 'dark' ? 'dark' : 'light')}
       <span class="lb">포인트 색</span><div class="pcl">${PC_LIST.map((c) => `<button class="${c === pc ? 'on' : ''}" style="background:${c}" aria-label="포인트 색 ${c}" data-act="pcSet" data-v="${c}"></button>`).join('')}<button class="pcp ${own ? 'on' : ''}" style="${own ? `background:${pc}` : ''}" aria-label="색 직접 넣기" data-act="pcOwn">${own ? '' : IC.plus}</button></div>
       ${S.pcOwn ? `<div class="hexrow pch"><input type="color" aria-label="색 고르기" data-pc="pick" value="${pc}"><input aria-label="색 코드" data-pc="hex" value="${pc}"></div>` : ''}</div>`;
-  }
-  h += `<button class="acc" data-act="acc" data-v="widget"><span>위젯</span><span>${A.widget ? '−' : '+'}</span></button>`;
-  if (A.widget) {
-    const wa = Math.max(0, Math.min(100, +st.wAlpha || 0));
-    h += `<div class="setbox"><span class="lb">위젯 테마</span>${seg('wThemeSet', [['light', '기본'], ['dark', '다크']], st.wTheme === 'dark' ? 'dark' : 'light')}
-      <div class="rngh"><span class="lb">배경 투명도</span><b id="waVal">${wa}%</b></div>
-      <input type="range" class="rng" min="0" max="100" step="5" value="${wa}" data-wa="1" aria-label="배경 투명도"></div>`;
   }
   h += `<button class="acc" data-act="acc" data-v="cats"><span>분류와 색</span><span>${A.cats ? '−' : '+'}</span></button>`;
   if (A.cats) {

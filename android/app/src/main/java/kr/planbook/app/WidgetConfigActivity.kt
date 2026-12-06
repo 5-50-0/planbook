@@ -19,6 +19,7 @@ import java.time.LocalDate
 class WidgetConfigActivity : Activity() {
     private var id = AppWidgetManager.INVALID_APPWIDGET_ID
     private var op = 0
+    private var dark = false
     private var isMonth = true
     private lateinit var img: ImageView
     private lateinit var pct: TextView
@@ -32,6 +33,7 @@ class WidgetConfigActivity : Activity() {
         isMonth = mgr.getAppWidgetInfo(id)?.provider?.className?.endsWith("MonthWidget") != false
         val m = Model(Store.loadData(this))
         op = (Store.widgetAlpha(this, id) ?: m.widgetAlpha).coerceIn(0, 90)
+        dark = Store.widgetDark(this, id) ?: m.widgetDark
         val d = resources.displayMetrics.density
         val pc = m.pointColor
         fun px(v: Int) = (v * d).toInt()
@@ -42,8 +44,28 @@ class WidgetConfigActivity : Activity() {
         img = ImageView(this).apply { adjustViewBounds = true; scaleType = ImageView.ScaleType.FIT_CENTER }
         pv.addView(img, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         root.addView(pv)
+        // 테마: 기본 / 다크
+        val trow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, px(14), 0, 0) }
+        trow.addView(TextView(this).apply { text = "테마"; textSize = 14f; setTextColor(Color.parseColor("#222222")); minWidth = px(52) })
+        val seg = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(px(3), px(3), px(3), px(3)); background = GradientDrawable().apply { setColor(Color.parseColor("#F2F4F3")); cornerRadius = 999f } }
+        val tLight = TextView(this); val tDark = TextView(this)
+        fun paintSeg() {
+            listOf(tLight to !dark, tDark to dark).forEach { (tv, on) ->
+                tv.setTextColor(if (on) Model.textOn(pc) else Color.parseColor("#666666"))
+                tv.background = if (on) GradientDrawable().apply { setColor(pc); cornerRadius = 999f } else null
+            }
+        }
+        listOf(tLight to "기본", tDark to "다크").forEach { (tv, t) ->
+            tv.text = t; tv.textSize = 13f; tv.gravity = Gravity.CENTER; tv.setPadding(0, px(7), 0, px(7))
+            seg.addView(tv, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        }
+        tLight.setOnClickListener { dark = false; paintSeg(); draw() }
+        tDark.setOnClickListener { dark = true; paintSeg(); draw() }
+        paintSeg()
+        trow.addView(seg, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        root.addView(trow)
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, px(14), 0, px(4)) }
-        row.addView(TextView(this).apply { text = "투명도"; textSize = 14f; setTextColor(Color.parseColor("#222222")) })
+        row.addView(TextView(this).apply { text = "투명도"; textSize = 14f; setTextColor(Color.parseColor("#222222")); minWidth = px(52) })
         val sb = SeekBar(this).apply { max = 9; progress = op / 10 }
         row.addView(sb, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         pct = TextView(this).apply { textSize = 14f; setTextColor(Color.parseColor("#222222")); gravity = Gravity.END; minWidth = px(40) }
@@ -70,6 +92,7 @@ class WidgetConfigActivity : Activity() {
         cancel.setOnClickListener { finish() }
         ok.setOnClickListener {
             Store.setWidgetAlpha(this, id, op)
+            Store.setWidgetDark(this, id, dark)
             if (isMonth) Widgets.updateMonth(this, mgr, id) else Widgets.updateToday(this, mgr, id)
             setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
             finish()
@@ -80,7 +103,7 @@ class WidgetConfigActivity : Activity() {
     private fun draw() {
         pct.text = "$op%"
         val m = Model(Store.loadData(this))
-        Render.theme(m, op)
+        Render.theme(m, op, dark)
         val d = 2f
         val w = (resources.displayMetrics.widthPixels * 0.9f / resources.displayMetrics.density * d).toInt().coerceAtMost(900)
         val bmp = if (!m.hasData) Render.message(w, w / 2, d, "불러오는 중")

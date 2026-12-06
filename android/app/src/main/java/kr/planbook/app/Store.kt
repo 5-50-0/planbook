@@ -26,6 +26,9 @@ object Store {
     fun widgetAlpha(ctx: Context, id: Int): Int? = wprefs(ctx).getInt("a$id", -1).takeIf { it >= 0 }
     fun setWidgetAlpha(ctx: Context, id: Int, v: Int) { wprefs(ctx).edit().putInt("a$id", v).apply() }
 
+    fun widgetDark(ctx: Context, id: Int): Boolean? = if (wprefs(ctx).contains("d$id")) wprefs(ctx).getBoolean("d$id", false) else null
+    fun setWidgetDark(ctx: Context, id: Int, v: Boolean) { wprefs(ctx).edit().putBoolean("d$id", v).apply() }
+
     fun saveData(ctx: Context, data: JSONObject) {
         File(ctx.filesDir, "data.json").writeText(data.toString())
     }

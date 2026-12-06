@@ -34,7 +34,7 @@ object Render {
     }
     private var T = Th(false, 0)
     private var PC = Color.parseColor("#2E4A44") // 포인트 색 (설정 > 화면)
-    fun theme(m: Model?, alpha: Int? = null) { T = if (m == null) Th(false, alpha ?: 0) else Th(m.widgetDark, alpha ?: m.widgetAlpha); PC = m?.pointColor ?: Color.parseColor("#2E4A44") }
+    fun theme(m: Model?, alpha: Int? = null, dark: Boolean? = null) { T = if (m == null) Th(dark ?: false, alpha ?: 0) else Th(dark ?: m.widgetDark, alpha ?: m.widgetAlpha); PC = m?.pointColor ?: Color.parseColor("#2E4A44") }
     private val INK get() = T.ink
     private val MUTED get() = T.muted
     private val LINE get() = T.line

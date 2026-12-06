@@ -783,3 +783,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--pc-mid)}
 .wide .gtabs{padding:0 28px;margin-top:10px}
 .gsal{padding-top:14px}
 .head .btn{background:rgba(255,255,255,.16);color:var(--pc-t);border:0}
+/* 머리 띠와 그 아래 내용 사이 간격 통일 */
+.head{margin-bottom:14px}
+.wide .head{margin-bottom:16px}
+.head+.pad{padding-top:0}
+.gtabs,.wide .gtabs{margin-top:0}
+.gsal{padding-top:14px}

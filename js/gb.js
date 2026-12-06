@@ -295,18 +295,23 @@ export function setupGb(X) {
       const cBud = cb || sbSum;
       if (!cBud && !cu) return;
       total += cBud; used += cu;
-      body += `<button class="ggh gghb" data-act="gBudKey" data-k="c:${c.id}"><b>${esc(c.name)}</b><span>${won(cu)} / ${won(cBud)}${cb ? '' : ''}</span></button>`;
       // 소분류에 예산을 안 나눴으면: 대분류 한 줄로 (소분류에 쓴 돈도 대분류 예산에서 빠짐)
       const withB = sbs.filter((r) => r.b);
-      if (!withB.length) { body += rowH('c:' + c.id, '전체', cb, cu, fixedKeys.has('c:' + c.id)); return; }
-      withB.forEach((r) => { body += rowH(r.x.id, r.x.name, r.b, r.u, fixedKeys.has(r.x.id)); });
-      // 그 외: 대분류 예산 중 소분류에 나누지 않은 몫 + 예산 없는 소분류 · 소분류 없이 쓴 돈
-      const restU = cu - sum(withB, (r) => r.u);
-      if (cb > sbSum || restU) body += rowH('', '그 외', Math.max(0, cb - sbSum), restU, false);
+      let rows = '';
+      if (!withB.length) rows = rowH('c:' + c.id, '전체', cb, cu, fixedKeys.has('c:' + c.id));
+      else {
+        withB.forEach((r) => { rows += rowH(r.x.id, r.x.name, r.b, r.u, fixedKeys.has(r.x.id)); });
+        // 그 외: 대분류 예산 중 소분류에 나누지 않은 몫 + 예산 없는 소분류 · 소분류 없이 쓴 돈
+        const restU = cu - sum(withB, (r) => r.u);
+        if (cb > sbSum || restU) rows += rowH('', '그 외', Math.max(0, cb - sbSum), restU, false);
+      }
+      // PC: 대분류 카드 폭 = 소분류 칸 수 (1~3칸, 4개는 2칸씩 2줄)
+      const n = (rows.match(/class="gbg"/g) || []).length, k = n <= 3 ? n : n === 4 ? 2 : 3;
+      body += `<div class="gbcat" style="--k:${k}"><button class="ggh gghb" data-act="gBudKey" data-k="c:${c.id}"><b>${esc(c.name)}</b><span>${won(cu)} / ${won(cBud)}</span></button><div class="gbgs">${rows}</div></div>`;
     });
     const pct = total ? Math.min(100, Math.round((used / total) * 100)) : 0;
     h += `<div class="gpad gbot"><div class="gbx"><div class="l"><span>남은 예산</span><span>${left ? `남은 ${left}일` : ''}</span></div><div class="big2">${won(total - used)}</div><div class="gbar"><i class="${used > total ? 'over' : ''}" style="width:${pct}%"></i></div><div class="r"><span>${won(used)} 씀</span><span class="mut">예산 ${won(total)}</span></div></div>`;
-    h += body || '<p class="empty" style="padding:14px 2px">예산을 정하면 여기에 분류별로 보여요</p>';
+    h += body ? `<div class="gbody">${body}</div>` : '<p class="empty" style="padding:14px 2px">예산을 정하면 여기에 분류별로 보여요</p>';
     return h + `<button class="btn sm" style="margin-top:14px" data-act="gBudEdit">예산 금액 정하기</button></div>`;
   }
   function fixList() {

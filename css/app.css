@@ -768,3 +768,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--pc-mid)}
 .gbmode .sg button+button{border-left:0}
 .seg button+button{border-left:0!important}
 .head+.pad{padding-top:14px}
+/* 버짓북 PC: 대분류 카드를 3칸 격자에, 카드 폭은 소분류 수만큼 */
+.wide .gbody{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:row dense;gap:16px;margin-top:16px}
+.wide .gbcat{grid-column:span var(--k,1);background:var(--pc-soft);border-radius:14px;padding:4px 14px 6px}
+.wide .gbcat .gbgs{display:grid;grid-template-columns:repeat(var(--k,1),minmax(0,1fr));column-gap:24px}
+.wide .gbcat .gbg{padding-left:0}
+.wide .gbcat .gghb{border-bottom-color:var(--pc-mid)}

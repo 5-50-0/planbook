@@ -60,7 +60,7 @@ object Widgets {
         val today = Model.today()
         val hasAuth = Store.uid(ctx) != null
         val m = Model(Store.loadData(ctx))
-        Render.theme(m)
+        Render.theme(m, Store.widgetAlpha(ctx, id))
         val bmp = if (!hasAuth) Render.message(w, h, dp, "플랜북 앱에서 로그인해 주세요")
             else if (!m.hasData) Render.message(w, h, dp, "불러오는 중")
             else Render.month(m, w, h, dp, today)
@@ -92,7 +92,7 @@ object Widgets {
         val today = Model.today()
         val hasAuth = Store.uid(ctx) != null
         val m = Model(Store.loadData(ctx))
-        Render.theme(m)
+        Render.theme(m, Store.widgetAlpha(ctx, id))
         val bmp = if (!hasAuth) Render.message(w, h, dp, "플랜북 앱에서 로그인해 주세요")
             else if (!m.hasData) Render.message(w, h, dp, "불러오는 중")
             else Render.today(m, w, h, dp, today)

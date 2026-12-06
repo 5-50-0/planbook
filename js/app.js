@@ -8,7 +8,7 @@ import { occItems, occDates, nextOcc, ruleText, lunarToSolar } from './routine.j
 import { writeXlsx, buildIcs, downloadBlob, stampName } from './export.js';
 import { setupGb } from './gb.js';
 
-export const APP_VERSION = '1.8.1';
+export const APP_VERSION = '1.8.2';
 
 const NI = {
   month: '<rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="M3.5 9.5h17M8 2.5v4M16 2.5v4"/><circle cx="8" cy="14" r=".6"/><circle cx="12" cy="14" r=".6"/><circle cx="16" cy="14" r=".6"/><circle cx="8" cy="17.3" r=".6"/><circle cx="12" cy="17.3" r=".6"/>',
@@ -529,14 +529,16 @@ function settingsBody() {
       <button class="row" data-act="exportJson">백업 파일 받기<span class="vl">.json</span></button>
       <button class="row" data-act="importJson">백업 파일로 복원</button>
       <button class="row" data-act="backups">자동 백업 목록</button>
-      <input type="file" id="imp" accept=".json,application/json" hidden>`;
+      <input type="file" id="imp" accept=".json,application/json" hidden>
+      <div class="row">홈페이지 버전<span class="vl">${APP_VERSION}</span></div>`;
+    let av = ''; try { av = window.PlanbookBridge?.appVersion?.() || ''; } catch (e) { /* 무시 */ }
+    if (av) h += `<div class="row">폰 앱 버전<span class="vl">${esc(av)}</span></div>`;
   }
   h += `<button class="acc" data-act="acc" data-v="acct"><span>계정</span><span>${A.acct ? '−' : '+'}</span></button>`;
   if (A.acct) {
     h += `<div class="row">로그인 계정<span class="vl">${esc(S.user?.email || '')}</span></div>
       <button class="row" data-act="pinSet">머니북 잠금 비밀번호<span class="vl">${S.settings.recPin ? '설정됨' : '없음'}</span></button>
-      <button class="row red" data-act="logout">로그아웃</button>
-      <div class="row">앱 버전<span class="vl">${APP_VERSION}</span></div>`;
+      <button class="row red" data-act="logout">로그아웃</button>`;
   }
   return h + '</div>';
 }

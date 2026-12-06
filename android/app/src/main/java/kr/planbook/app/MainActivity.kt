@@ -108,6 +108,9 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun appVersion(): String = try { packageManager.getPackageInfo(packageName, 0).versionName ?: "" } catch (e: Exception) { "" }
+
+        @JavascriptInterface
         fun refresh() { Widgets.syncNow(this@MainActivity) }
 
         // 앱 테마에 맞춰 위 · 아래 막대 색 바꾸기

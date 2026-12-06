@@ -21,6 +21,11 @@ object Store {
     fun uid(ctx: Context): String? = prefs(ctx).getString("uid", null)
     fun setRefreshToken(ctx: Context, t: String) { prefs(ctx).edit().putString("rt", t).apply() }
 
+    // 위젯별 투명도 (로그아웃해도 남도록 따로 보관). 없으면 null → 앱 설정값
+    private fun wprefs(ctx: Context) = ctx.getSharedPreferences("pbw", Context.MODE_PRIVATE)
+    fun widgetAlpha(ctx: Context, id: Int): Int? = wprefs(ctx).getInt("a$id", -1).takeIf { it >= 0 }
+    fun setWidgetAlpha(ctx: Context, id: Int, v: Int) { wprefs(ctx).edit().putInt("a$id", v).apply() }
+
     fun saveData(ctx: Context, data: JSONObject) {
         File(ctx.filesDir, "data.json").writeText(data.toString())
     }

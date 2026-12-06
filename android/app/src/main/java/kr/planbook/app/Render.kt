@@ -34,7 +34,7 @@ object Render {
     }
     private var T = Th(false, 0)
     private var PC = Color.parseColor("#2E4A44") // 포인트 색 (설정 > 화면)
-    fun theme(m: Model?) { T = if (m == null) Th(false, 0) else Th(m.widgetDark, m.widgetAlpha); PC = m?.pointColor ?: Color.parseColor("#2E4A44") }
+    fun theme(m: Model?, alpha: Int? = null) { T = if (m == null) Th(false, alpha ?: 0) else Th(m.widgetDark, alpha ?: m.widgetAlpha); PC = m?.pointColor ?: Color.parseColor("#2E4A44") }
     private val INK get() = T.ink
     private val MUTED get() = T.muted
     private val LINE get() = T.line
@@ -142,24 +142,24 @@ object Render {
         val numArea = headH - wdH
         val wdSize = minOf(10 * dp, wdH * 0.62f)
         val bigSize = minOf(numArea * 0.92f, 32 * dp)
-        // 머리 띠: 포인트 색
-        val onPc = Model.textOn(PC)
-        cv.drawRect(0f, 0f, w.toFloat(), numArea + 2 * dp, p(PC, 0f))
-        val big = p(onPc, bigSize, light())
-        val numBase = numArea - 2 * dp
+        // 머리: 띠 없이 포인트 색 글씨 + 아래 굵은 선
+        val hc = if (T.dark) INK else PC
+        val big = p(hc, bigSize, light())
+        val numBase = numArea - 5 * dp
         cv.drawText(mo.toString(), pad, numBase, big)
         val nx = pad + big.measureText(mo.toString()) + 6 * dp
         val smallSize = minOf(9 * dp, bigSize * 0.3f)
-        cv.drawText(y.toString(), nx, numBase - smallSize * 1.35f, p(onPc, smallSize).apply { alpha = 180 })
-        cv.drawText(EN[mo - 1], nx, numBase, p(onPc, smallSize * 1.2f, medium()))
+        cv.drawText(y.toString(), nx, numBase - smallSize * 1.35f, p(hc, smallSize).apply { alpha = 170 })
+        cv.drawText(EN[mo - 1], nx, numBase, p(hc, smallSize * 1.2f, medium()))
+        cv.drawRect(pad, numArea - 2 * dp, w - pad, numArea, p(hc, 0f))
         val wdp = p(MUTED, wdSize)
         for (i in 0 until 7) {
             wdp.color = if (i == 0) RED else if (i == 6) BLUE else MUTED
             cv.drawText(WD[i], pad + colW * i + 3 * dp, headH - 4 * dp, wdp)
         }
         cv.drawRect(pad, headH, w - pad, headH + 1 * dp, p(LINE, 0f))
-        val ic = minOf(18 * dp, numArea * 0.62f)
-        syncIcon(cv, w - pad - ic - 2 * dp, (numArea - ic) / 2 + 2 * dp, ic, onPc)
+        val ic = minOf(18 * dp, numArea * 0.55f)
+        syncIcon(cv, w - pad - ic - 2 * dp, numArea - ic - 6 * dp, ic, hc)
 
         val numSize = minOf(11 * dp, rowH * 0.28f)
         val dateH = numSize + 5 * dp

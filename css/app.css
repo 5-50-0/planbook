@@ -774,3 +774,12 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--pc-mid)}
 .wide .gbcat .gbgs{display:grid;grid-template-columns:repeat(var(--k,1),minmax(0,1fr));column-gap:24px}
 .wide .gbcat .gbg{padding-left:0}
 .wide .gbcat .gghb{border-bottom-color:var(--pc-mid)}
+/* 머리 띠 높이 통일: 어느 메뉴든 같은 높이 (탭은 띠 아래 흰 바탕) */
+.head{box-sizing:border-box;height:88px;align-items:flex-end;padding-top:0;padding-bottom:14px}
+.wide .head{height:118px;padding-top:0;padding-bottom:18px}
+.gtabs{background:#fff;padding:0 14px;border-bottom:1px solid var(--ln);margin-top:6px}
+.gtabs button{color:#999;opacity:1}
+.gtabs button.on{color:#111;border-bottom:2px solid var(--pc)}
+.wide .gtabs{padding:0 28px;margin-top:10px}
+.gsal{padding-top:14px}
+.head .btn{background:rgba(255,255,255,.16);color:var(--pc-t);border:0}

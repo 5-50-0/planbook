@@ -33,14 +33,15 @@ object Render {
         fun tdDone(c: Int): Int = if (dark) Color.parseColor("#5A5A5A") else dk(c, 0.08f)
     }
     private var T = Th(false, 0)
-    fun theme(m: Model?) { T = if (m == null) Th(false, 0) else Th(m.widgetDark, m.widgetAlpha) }
+    private var PC = Color.parseColor("#2E4A44") // 포인트 색 (설정 > 화면)
+    fun theme(m: Model?) { T = if (m == null) Th(false, 0) else Th(m.widgetDark, m.widgetAlpha); PC = m?.pointColor ?: Color.parseColor("#2E4A44") }
     private val INK get() = T.ink
     private val MUTED get() = T.muted
     private val LINE get() = T.line
     private val RED get() = T.red
     private val BLUE get() = T.blue
     private val FAINT get() = T.faint
-    private val EN = arrayOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
+    private val EN = arrayOf("일월", "이월", "삼월", "사월", "오월", "유월", "칠월", "팔월", "구월", "시월", "십일월", "십이월")
     private val WD = arrayOf("일", "월", "화", "수", "목", "금", "토")
 
     private fun light(): Typeface = if (Build.VERSION.SDK_INT >= 28) Typeface.create(Typeface.DEFAULT, 300, false) else Typeface.create("sans-serif-light", Typeface.NORMAL)
@@ -141,21 +142,24 @@ object Render {
         val numArea = headH - wdH
         val wdSize = minOf(10 * dp, wdH * 0.62f)
         val bigSize = minOf(numArea * 0.92f, 32 * dp)
-        val big = p(INK, bigSize, light())
+        // 머리 띠: 포인트 색
+        val onPc = Model.textOn(PC)
+        cv.drawRect(0f, 0f, w.toFloat(), numArea + 2 * dp, p(PC, 0f))
+        val big = p(onPc, bigSize, light())
         val numBase = numArea - 2 * dp
         cv.drawText(mo.toString(), pad, numBase, big)
         val nx = pad + big.measureText(mo.toString()) + 6 * dp
         val smallSize = minOf(9 * dp, bigSize * 0.3f)
-        cv.drawText(y.toString(), nx, numBase - smallSize * 1.35f, p(MUTED, smallSize))
-        cv.drawText(EN[mo - 1], nx, numBase, p(INK, smallSize * 1.2f, medium()))
+        cv.drawText(y.toString(), nx, numBase - smallSize * 1.35f, p(onPc, smallSize).apply { alpha = 180 })
+        cv.drawText(EN[mo - 1], nx, numBase, p(onPc, smallSize * 1.2f, medium()))
         val wdp = p(MUTED, wdSize)
         for (i in 0 until 7) {
             wdp.color = if (i == 0) RED else if (i == 6) BLUE else MUTED
             cv.drawText(WD[i], pad + colW * i + 3 * dp, headH - 4 * dp, wdp)
         }
-        cv.drawRect(pad, headH, w - pad, headH + 1.5f * dp, p(INK, 0f))
+        cv.drawRect(pad, headH, w - pad, headH + 1 * dp, p(LINE, 0f))
         val ic = minOf(18 * dp, numArea * 0.62f)
-        syncIcon(cv, w - pad - ic - 2 * dp, (numArea - ic) / 2 + 2 * dp, ic, INK)
+        syncIcon(cv, w - pad - ic - 2 * dp, (numArea - ic) / 2 + 2 * dp, ic, onPc)
 
         val numSize = minOf(11 * dp, rowH * 0.28f)
         val dateH = numSize + 5 * dp
@@ -176,8 +180,8 @@ object Render {
                 val other = d.monthValue != mo
                 if (d == today) {
                     val tw = maxOf(np.measureText(d.dayOfMonth.toString()) + 6 * dp, numSize + 6 * dp)
-                    cv.drawRect(x + 1 * dp, top + 2 * dp, x + 1 * dp + tw, top + 2 * dp + numSize + 4 * dp, p(INK, 0f))
-                    np.color = T.onInk
+                    cv.drawRoundRect(RectF(x + 1 * dp, top + 2 * dp, x + 1 * dp + tw, top + 2 * dp + numSize + 4 * dp), 4 * dp, 4 * dp, p(PC, 0f))
+                    np.color = Model.textOn(PC)
                     cv.drawText(d.dayOfMonth.toString(), x + 4 * dp, top + 2 * dp + numSize + 1 * dp, np)
                 } else {
                     np.color = if (other) FAINT else dayColor(d)
@@ -226,7 +230,7 @@ object Render {
         val (bmp, cv) = base(w, h, dp)
         val pad = 12 * dp
         val title = "${today.monthValue}월 ${today.dayOfMonth}일 ${WD[today.dayOfWeek.value % 7]}요일"
-        val hp = p(dayColor(today).let { if (it == INK) INK else it }, 14 * dp, medium())
+        val hp = p(dayColor(today).let { if (it == INK) (if (T.dark) INK else PC) else it }, 14 * dp, medium())
         cv.drawText(title, pad, pad + 14 * dp, hp)
         val brand = p(MUTED, 10 * dp)
         val ic = 18 * dp

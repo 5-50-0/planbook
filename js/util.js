@@ -7,7 +7,7 @@ export const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n
 export const diffDays = (a, b) => Math.round((parse(b) - parse(a)) / 86400000);
 export const todayStr = () => ymd(new Date());
 export const WD = ['일', '월', '화', '수', '목', '금', '토'];
-export const EN_MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export const EN_MONTH = ['일월', '이월', '삼월', '사월', '오월', '유월', '칠월', '팔월', '구월', '시월', '십일월', '십이월']; // 머리에 쓰는 달 이름
 
 // 그 날짜가 들어 있는 주의 일요일
 export const weekStart = (s) => { const d = parse(s); d.setDate(d.getDate() - d.getDay()); return ymd(d); };

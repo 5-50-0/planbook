@@ -30,20 +30,27 @@ class Model(data: JSONObject?) {
 
     private fun parseColor(s: String?, def: String): Int = try { Color.parseColor(if (s.isNullOrEmpty()) def else s) } catch (e: Exception) { Color.parseColor(def) }
 
+    // 포인트 색 (설정 > 화면). 분류 색은 웹앱(js/app.js catPal)과 같은 규칙으로 여기서 계산
+    val pointColor: Int get() = parseColor(settings.optString("pointColor").takeIf { Regex("^#[0-9a-fA-F]{6}$").matches(it) }, "#2E4A44")
+    private val catPal: Map<String, Int> by lazy {
+        val out = HashMap<String, Int>()
+        val cats = settings.optJSONArray("cats") ?: return@lazy out
+        val hsl = FloatArray(3); androidx.core.graphics.ColorUtils.colorToHSL(pointColor, hsl)
+        val h = hsl[0]; val sat = (hsl[1] * 100f * 0.8f).coerceIn(16f, 55f)
+        val norm = ArrayList<String>(); val acc = ArrayList<String>()
+        for (i in 0 until cats.length()) { val c = cats.getJSONObject(i); if (c.optBoolean("accent", false)) acc.add(c.optString("id")) else norm.add(c.optString("id")) }
+        val n = norm.size
+        val ls: List<Float> = if (n <= 3) listOf(88f, 76f, 64f) else { val k = minOf(n, 5); List(k) { i -> 90f - (i * 34f) / (k - 1) } }
+        fun mk(hh: Float, s: Float, l: Float) = androidx.core.graphics.ColorUtils.HSLToColor(floatArrayOf(hh, s / 100f, l / 100f))
+        norm.forEachIndexed { i, id -> out[id] = mk(h, sat, ls[i % ls.size]) }
+        val a = mk((h + 180f) % 360f, 50f, 80f)
+        acc.forEach { out[it] = a }
+        out
+    }
+
     private fun colorOf(type: String, cat: String?, sub: String?): Int {
         if (type == "todo") return parseColor(settings.optString("todoColor"), "#CFCFCF")
-        val cats = settings.optJSONArray("cats") ?: return parseColor(null, "#CFCFCF")
-        for (i in 0 until cats.length()) {
-            val c = cats.getJSONObject(i)
-            if (c.optString("id") != cat) continue
-            val subs = c.optJSONArray("subs")
-            if (subs != null && !sub.isNullOrEmpty()) for (j in 0 until subs.length()) {
-                val s = subs.getJSONObject(j)
-                if (s.optString("id") == sub && !s.isNull("color") && s.optString("color").isNotEmpty()) return parseColor(s.optString("color"), "#CFCFCF")
-            }
-            return parseColor(c.optString("color"), "#CFCFCF")
-        }
-        return parseColor(null, "#CFCFCF")
+        return catPal[cat ?: ""] ?: parseColor(null, "#CFCFCF")
     }
 
     private fun date(s: String?): LocalDate? = try { if (s.isNullOrEmpty()) null else LocalDate.parse(s) } catch (e: Exception) { null }

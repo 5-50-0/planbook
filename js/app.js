@@ -66,13 +66,43 @@ const U = () => S.user.uid;
 // ---------- 색·분류 ----------
 const catOf = (id) => (S.settings?.cats || []).find((c) => c.id === id);
 const topicOf = (id) => (S.settings?.topics || []).find((t) => t.id === id);
+// ---------- 포인트 색 · 분류 색 ----------
+// 분류 색은 포인트 색에서 계산: 일반 분류는 같은 색 진하기 3단계(4개부터 최대 5단계), '튀는 색' 분류는 보색.
+// 분류에 저장된 예전 색(c.color)은 지우지 않고 그대로 둠
+const PC_DEF = '#2E4A44';
+const PC_LIST = ['#2E4A44', '#3E5C76', '#6B4E71', '#A35A70', '#A65A33', '#A8841C', '#111111'];
+function hexHsl(hex) {
+  const n = parseInt(String(hex).slice(1), 16), r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, sat = 0;
+  if (mx !== mn) { const d = mx - mn; sat = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; }
+  return [h, sat * 100, l * 100];
+}
+function hslHex(h, sat, l) {
+  sat /= 100; l /= 100; const k = (n) => (n + h / 30) % 12, a = sat * Math.min(l, 1 - l);
+  const f = (n) => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)))));
+  return '#' + [f(0), f(8), f(4)].map((v) => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+const pointColor = () => (/^#[0-9a-fA-F]{6}$/.test(S.settings?.pointColor || '') ? S.settings.pointColor : PC_DEF);
+let palKey = '', palMap = {};
+function catPal() {
+  const cats = S.settings?.cats || [], pc = pointColor();
+  const key = pc + '|' + cats.map((c) => c.id + (c.accent ? '!' : '')).join(',');
+  if (key === palKey) return palMap;
+  const [h, sat0] = hexHsl(pc), sat = Math.max(16, Math.min(55, sat0 * 0.8));
+  const norm = cats.filter((c) => !c.accent), n = norm.length;
+  const L = n <= 3 ? [88, 76, 64] : Array.from({ length: Math.min(n, 5) }, (_, i) => 90 - (i * 34) / (Math.min(n, 5) - 1));
+  palMap = {};
+  norm.forEach((c, i) => { palMap[c.id] = hslHex(h, sat, L[i % L.length]); });
+  const acc = hslHex((h + 180) % 360, 50, 80);
+  cats.filter((c) => c.accent).forEach((c) => { palMap[c.id] = acc; });
+  palKey = key;
+  return palMap;
+}
+const catColor = (id) => catPal()[id] || '#CFCFCF';
 function colorOf(it) {
   if (!it) return '#111111';
   if (it.type === 'todo') return S.settings?.todoColor || '#CFCFCF';
-  const c = catOf(it.cat);
-  if (!c) return '#CFCFCF';
-  const s = (c.subs || []).find((x) => x.id === it.sub);
-  return (s && s.color) || c.color;
+  return catOf(it.cat) ? catColor(it.cat) : '#CFCFCF';
 }
 const sty = (hex) => `--c:${hex};--t:${textOn(hex)}`;
 const catLabel = (it) => { const c = catOf(it.cat); if (!c) return ''; const s = (c.subs || []).find((x) => x.id === it.sub); return c.name + (s ? ' › ' + s.name : ''); };
@@ -455,7 +485,12 @@ function settingsBody() {
   let h = `<div class="head"><div class="big"><h1 class="word">설정</h1></div>${wide() ? '' : `<div class="tools"><button class="ico" aria-label="닫기" data-act="nav" data-v="month">${IC.x}</button></div>`}</div><div class="setpage">`;
   const seg = (act, opts, cur) => `<div class="seg">${opts.map(([v, l]) => `<button class="${v === cur ? 'on' : ''}" data-act="${act}" data-v="${v}">${l}</button>`).join('')}</div>`;
   h += `<button class="acc" data-act="acc" data-v="screen"><span>화면</span><span>${A.screen ? '−' : '+'}</span></button>`;
-  if (A.screen) h += `<div class="setbox"><span class="lb">앱 테마</span>${seg('themeSet', [['light', '기본'], ['dark', '다크']], st.theme === 'dark' ? 'dark' : 'light')}</div>`;
+  if (A.screen) {
+    const pc = pointColor(), own = !PC_LIST.includes(pc);
+    h += `<div class="setbox"><span class="lb">앱 테마</span>${seg('themeSet', [['light', '기본'], ['dark', '다크']], st.theme === 'dark' ? 'dark' : 'light')}
+      <span class="lb">포인트 색</span><div class="pcl">${PC_LIST.map((c) => `<button class="${c === pc ? 'on' : ''}" style="background:${c}" aria-label="포인트 색 ${c}" data-act="pcSet" data-v="${c}"></button>`).join('')}<button class="pcp ${own ? 'on' : ''}" style="${own ? `background:${pc}` : ''}" aria-label="색 직접 넣기" data-act="pcOwn">${own ? '' : IC.plus}</button></div>
+      ${S.pcOwn ? `<div class="hexrow pch"><input type="color" aria-label="색 고르기" data-pc="pick" value="${pc}"><input aria-label="색 코드" data-pc="hex" value="${pc}"></div>` : ''}</div>`;
+  }
   h += `<button class="acc" data-act="acc" data-v="widget"><span>위젯</span><span>${A.widget ? '−' : '+'}</span></button>`;
   if (A.widget) {
     const wa = Math.max(0, Math.min(100, +st.wAlpha || 0));
@@ -468,9 +503,9 @@ function settingsBody() {
     h += `<button class="row hl" data-act="defCat"><b>기본 분류</b><span class="vl">${esc(catLabel({ cat: st.defCat, sub: st.defSub }) || '없음')}</span></button>`;
     h += `<div class="sorthd"><span>분류</span><button data-act="sortAbc" data-v="cats">가나다순</button></div><div data-sort="cats">`;
     st.cats.forEach((c) => {
-      h += `<div class="sitem"><div class="srow"><span class="grip" aria-label="순서 바꾸기">${IC.grip}</span><button class="row" data-act="catEdit" data-id="${c.id}"><span class="sw" style="background:${c.color}"></span>${esc(c.name)}<span class="vl">세분류 ${(c.subs || []).length}</span></button></div>`;
+      h += `<div class="sitem"><div class="srow"><span class="grip" aria-label="순서 바꾸기">${IC.grip}</span><button class="row" data-act="catEdit" data-id="${c.id}"><span class="sw" style="background:${catColor(c.id)}"></span>${esc(c.name)}<span class="vl">${c.accent ? '튀는 색 · ' : ''}세분류 ${(c.subs || []).length}</span></button></div>`;
       (c.subs || []).forEach((s) => {
-        h += `<button class="row sub" data-act="catEdit" data-id="${c.id}"><span class="sw" style="background:${s.color || c.color}"></span>${esc(s.name)}<span class="vl">${s.color ? '직접 지정' : '대분류 색'}</span></button>`;
+        h += `<button class="row sub" data-act="catEdit" data-id="${c.id}"><span class="sw" style="background:${catColor(c.id)}"></span>${esc(s.name)}</button>`;
       });
       h += '</div>';
     });
@@ -636,6 +671,19 @@ function defCatHtml() {
 function catHtml() {
   const sh = S.sheet, d = sh.draft, col = d.color;
   const isTopic = sh.kind === 'topic';
+  if (sh.kind === 'cat' && !sh.todo) {
+    // 분류 색은 포인트 색에서 계산. 고를 수 있는 건 '튀는 색'(보색)만
+    const pv = d.accent ? hslHex((hexHsl(pointColor())[0] + 180) % 360, 50, 80) : (catPal()[d.id] || hslHex(hexHsl(pointColor())[0], 22, 76));
+    let h = bandIn(pv, d.name, 'name', '이름');
+    h += `<div class="acrow"><span>튀는 색으로 보이기</span><button class="swt ${d.accent ? 'on' : ''}" role="switch" aria-checked="${!!d.accent}" aria-label="튀는 색으로 보이기" data-act="catAccent"><i></i></button></div>`;
+    h += '<div class="sorthd lb"><span>세분류</span><button data-act="sortAbc" data-v="subs">가나다순</button></div><div data-sort="subs">';
+    d.subs.forEach((s2, i) => {
+      h += `<div class="subrow sitem nocol"><span class="grip" aria-label="순서 바꾸기">${IC.grip}</span><input aria-label="세분류 이름" data-sf="name" data-i="${i}" value="${esc(s2.name)}">
+        <button class="rm" aria-label="세분류 삭제" data-act="subDel" data-i="${i}">${small(IC.x, 18)}</button></div>`;
+    });
+    h += '</div><button class="btn sm" data-act="subAdd">세분류 추가</button>';
+    return h + errLine(sh) + acts('catDel', 'catSave', sh.isNew);
+  }
   let h = sh.todo ? band(col, '할 일') : bandIn(col, d.name, 'name', '이름');
   h += `<span class="lb">색</span><div class="pal">${PALETTE.map((p) => `<button style="background:${p}" class="${p.toUpperCase() === (col || '').toUpperCase() ? 'on' : ''}" aria-label="${p}" data-act="pick" data-v="${p}"></button>`).join('')}</div>
     <label class="lb" for="c_hex">직접 지정</label><div class="hexrow"><input type="color" aria-label="색 고르기" data-pick="1" value="${col}"><input id="c_hex" data-f="hex" value="${col}"></div>`;
@@ -1108,14 +1156,26 @@ const SAL_ACT = {
 // ---------- 전체 그리기 ----------
 const ALL_LOADED = () => S.settings && D.COLS.every((c) => S.loaded[c]);
 let lastDark = null;
+let lastPc = '';
+function applyPc() {
+  const pc = pointColor();
+  if (pc === lastPc) return;
+  lastPc = pc;
+  const [h, sat, l] = hexHsl(pc), r = document.documentElement.style;
+  r.setProperty('--pc', pc); r.setProperty('--pc-t', textOn(pc));
+  r.setProperty('--pc-soft', hslHex(h, Math.min(sat, 28), 95)); r.setProperty('--pc-mid', hslHex(h, Math.min(sat, 30), 86));
+  r.setProperty('--pc-deep', hslHex(h, sat, Math.max(10, l - 8)));
+  const mt = document.querySelector('meta[name="theme-color"]'); if (mt && !lastDark) mt.content = pc;
+}
 function applyTheme() {
+  applyPc();
   let dark;
   if (S.user && S.settings) dark = S.settings.theme === 'dark';
   else { try { dark = localStorage.getItem('pb_theme') === 'dark'; } catch (e) { dark = false; } }
   if (dark === lastDark) return;
   lastDark = dark;
   document.documentElement.classList.toggle('dark', dark);
-  const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.content = dark ? '#121212' : '#ffffff';
+  const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.content = dark ? '#121212' : pointColor();
   try { localStorage.setItem('pb_theme', dark ? 'dark' : 'light'); } catch (e) { /* 무시 */ }
   try { if (window.PlanbookBridge && window.PlanbookBridge.setTheme) window.PlanbookBridge.setTheme(dark); } catch (e) { /* 무시 */ }
 }
@@ -1612,7 +1672,7 @@ $app.addEventListener('touchend', (e) => {
 
 const G = setupGb({ S, render, openSheet, closeSheet, toast, save, U, D, esc, uid, band, seg, errLine, armDel, wide, IC,
   HOLIDAYS, parse, ymd, addDays, todayStr, WD, EN_MONTH, monthWeeks, textOn, PALETTE, writeXlsx, stampName,
-  backupCurrent, commas, wonOf, fmtMD, dayClass, clone, small, downloadBlob, APP_VERSION, salSections });
+  backupCurrent, commas, wonOf, fmtMD, dayClass, clone, small, downloadBlob, APP_VERSION, salSections, pointColor: () => pointColor() });
 const ACT = {
   ...G.ACT,
   modePop: () => { S.modePop = true; render(); },
@@ -1828,8 +1888,12 @@ const ACT = {
   pick: (el) => { S.sheet.draft.color = el.dataset.v; render(); },
   subAdd: () => { S.sheet.draft.subs.push({ id: uid(), name: '', color: null }); render(); },
   subDel: (el) => { S.sheet.draft.subs.splice(+el.dataset.i, 1); render(); },
+  catAccent: () => { const d = S.sheet.draft; d.accent = !d.accent; if (!d.accent) delete d.accent; render(); },
+  pcSet: (el) => { S.pcOwn = false; saveSettings({ ...S.settings, pointColor: el.dataset.v }); render(); },
+  pcOwn: () => { S.pcOwn = !S.pcOwn; render(); },
   catSave: () => {
     const sh = S.sheet, d = sh.draft;
+    if (!sh.todo && !/^#[0-9a-fA-F]{6}$/.test(d.color || '')) d.color = PALETTE[1];
     if (!/^#[0-9a-fA-F]{6}$/.test(d.color || '')) { sh.err = '색 코드는 #A9C7F2 같은 형식으로 넣어 주세요.'; render(); return; }
     const st = clone(S.settings);
     if (sh.todo) st.todoColor = d.color;
@@ -2049,6 +2113,12 @@ $app.addEventListener('change', async (e) => {
     const id = `${S.topic}_${S.year}`;
     const doc = ybDoc(S.topic, S.year) || { id, topic: S.topic, year: S.year, days: [], memo: '' };
     save('yb', { ...doc, memo: el.value });
+    return;
+  }
+  if (el.dataset.pc) {
+    // 포인트 색 직접 넣기 (색 고르기 · #RRGGBB)
+    const v = (el.value || '').trim().toUpperCase();
+    if (/^#[0-9A-F]{6}$/.test(v)) { saveSettings({ ...S.settings, pointColor: v }); render(); }
     return;
   }
   if (!S.sheet) return;

@@ -427,7 +427,9 @@ export function setupGb(X) {
       if (!isLine) {
         // 도넛: 분류별 비율 (검정 → 회색 단계)
         const pr = rows.filter((r) => r.v > 0), n = pr.length;
-        const shade = (i) => { const c = Math.round(17 + i * (n > 1 ? Math.min(45, 190 / (n - 1)) : 0)); return `rgb(${c},${c},${c})`; };
+        const pcn = parseInt(X.pointColor().slice(1), 16), pcr = [(pcn >> 16) & 255, (pcn >> 8) & 255, pcn & 255];
+        // 도넛: 포인트 색에서 흰색 쪽으로 단계
+        const shade = (i) => { const t = n > 1 ? Math.min(0.82, i * Math.min(0.2, 0.82 / (n - 1))) : 0; return `rgb(${pcr.map((v) => Math.round(v + (255 - v) * t)).join(',')})`; };
         const R = 80, C = 2 * Math.PI * R; let off = 0;
         const arcs = pr.map((r, i) => { const len = (r.v / tot) * C; const a = `<circle r="${R}" cx="100" cy="100" fill="none" stroke="${shade(i)}" stroke-width="22" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}" transform="rotate(-90 100 100)"/>`; off += len; return a; }).join('');
         h += `<div class="gdn"><svg viewBox="0 0 200 200" class="gdnsvg">${arcs || `<circle r="${R}" cx="100" cy="100" fill="none" stroke="#EDEDED" stroke-width="22"/>`}<text x="100" y="94" text-anchor="middle" font-size="12" fill="#6B6B6B">지출</text><text x="100" y="116" text-anchor="middle" font-size="17" font-weight="500" fill="#C0392B">${won(sum(ex, amtE))}</text></svg>`;

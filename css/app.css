@@ -767,3 +767,4 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--pc-mid)}
 .rng::-webkit-slider-thumb{border-color:var(--pc)}
 .gbmode .sg button+button{border-left:0}
 .seg button+button{border-left:0!important}
+.head+.pad{padding-top:14px}

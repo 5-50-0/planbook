@@ -789,3 +789,4 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--pc-mid)}
 .head+.pad{padding-top:0}
 .gtabs,.wide .gtabs{margin-top:0}
 .gsal{padding-top:14px}
+.wide .gpad.gsal,.gpad.gsal{padding-top:16px}

@@ -8,7 +8,7 @@ import { occItems, occDates, nextOcc, ruleText, lunarToSolar } from './routine.j
 import { writeXlsx, buildIcs, downloadBlob, stampName } from './export.js';
 import { setupGb } from './gb.js';
 
-export const APP_VERSION = '1.8.3';
+export const APP_VERSION = '1.8.4';
 
 const NI = {
   month: '<rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="M3.5 9.5h17M8 2.5v4M16 2.5v4"/><circle cx="8" cy="14" r=".6"/><circle cx="12" cy="14" r=".6"/><circle cx="16" cy="14" r=".6"/><circle cx="8" cy="17.3" r=".6"/><circle cx="12" cy="17.3" r=".6"/>',
@@ -451,7 +451,7 @@ function bdHtml() {
   h += `<span class="lb">날짜</span><div class="inl">${seg([['solar', '양력'], ['lunar', '음력']], r.lunar ? 'lunar' : 'solar', 'rtCal')}
     <select aria-label="월" data-f="mm">${Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}" ${i + 1 === mm ? 'selected' : ''}>${i + 1}월</option>`).join('')}</select>
     <select aria-label="일" data-f="dd">${Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}" ${i + 1 === dd ? 'selected' : ''}>${i + 1}일</option>`).join('')}</select></div>`;
-  h += field('태어난 해', 'byear', r.byear || '', 'text', 'inputmode="numeric" autocomplete="off"');
+  h += field('태어난 해', 'byear', r.byear || '', 'text', `${NUM} autocomplete="off"`);
   h += `<span class="lb">분류</span>${catSelects(r)}`;
   h += area('메모', 'memo', r.memo, 60);
   return h + errLine(sh) + acts('delRt', 'bdSave', sh.isNew);
@@ -542,6 +542,8 @@ const seg = (opts, cur, act, n) => `<div class="seg" style="grid-template-column
 // 글 쓰는 칸: 한국어 칸으로 표시. 폰·태블릿에서는 autocomplete="off"를 빼야 키보드가 한글로 열림
 // (안드로이드 크롬은 autocomplete="off" 칸을 '추천 없음' 칸으로 넘겨서, 갤럭시 키보드가 영어로 바뀜)
 const TOUCH = (() => { try { return matchMedia('(pointer:coarse)').matches; } catch (e) { return false; } })();
+// PC에서는 숫자 입력칸이 한/영을 영어로 바꿔 버려서 폰에서만 숫자 자판 지정
+const NUM = TOUCH ? 'inputmode="numeric"' : '';
 const KO = `lang="ko"${TOUCH ? '' : ' autocomplete="off"'}`;
 const bandIn = (color, val, f = 'title', label = '제목') => `<div class="band in" style="background:${color};color:${textOn(color)}"><input id="bandT" data-f="${f}" value="${esc(val ?? '')}" aria-label="${label}" style="color:inherit" ${KO}><button class="x" aria-label="닫기" data-act="close">${IC.x}</button></div>`;
 const field = (label, f, val, type = 'text', extra = '') => `<label class="lb" for="f_${f}">${label}</label><input id="f_${f}" type="${type}" data-f="${f}" value="${esc(val ?? '')}" ${extra}>`;
@@ -1009,7 +1011,7 @@ function salSections() {
   h += '</div>';
   return h;
 }
-const wonField = (label, f, won) => `<label class="lb" for="f_${f}">${label}</label><input id="f_${f}" data-f="${f}" inputmode="numeric" autocomplete="off" value="${won ? commas(won) : ''}"><p class="wonh" id="wh_${f}">${wonText(won)}</p>`;
+const wonField = (label, f, won) => `<label class="lb" for="f_${f}">${label}</label><input id="f_${f}" data-f="${f}" ${NUM} autocomplete="off" value="${won ? commas(won) : ''}"><p class="wonh" id="wh_${f}">${wonText(won)}</p>`;
 function ctHtml() {
   const sh = S.sheet, c = sh.draft;
   const { contracts } = salData();

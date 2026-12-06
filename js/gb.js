@@ -4,6 +4,10 @@ export const GB_COLS = ['gbTx', 'gbFixed', 'gbConf'];
 
 export function setupGb(X) {
   // 글 쓰는 칸: 한국어 칸 표시, 폰·태블릿에서는 autocomplete="off" 빼기 (키보드가 영어로 바뀌는 것 막기)
+  const TCH = (() => { try { return matchMedia('(pointer:coarse)').matches; } catch (e) { return false; } })();
+  // PC에서는 숫자 입력칸이 한/영을 영어로 바꿔 버려서 폰에서만 숫자 자판 지정
+  const NUM = TCH ? 'inputmode="numeric"' : '';
+  const NUMD = TCH ? 'inputmode="decimal"' : '';
   const KO = (() => { let t = false; try { t = matchMedia('(pointer:coarse)').matches; } catch (e) { /* 무시 */ } return `lang="ko"${t ? '' : ' autocomplete="off"'}`; })();
   const { S, render, openSheet, closeSheet, toast, save, U, D, esc, uid, band, seg, errLine, armDel, wide, IC,
     HOLIDAYS, parse, ymd, addDays, todayStr, WD, EN_MONTH, monthWeeks, textOn, PALETTE, writeXlsx, stampName,
@@ -565,7 +569,7 @@ export function setupGb(X) {
     ? `<div class="gfld"><label class="lb" for="g_${f}">${label}</label><div class="gdate"><input id="g_${f}" type="date" data-gf="${f}" value="${esc(val ?? '')}" ${extra}><span>${esc(val || '')}</span></div></div>`
     : `<div class="gfld"><label class="lb" for="g_${f}">${label}</label><input id="g_${f}" type="${type}" data-gf="${f}" value="${esc(val ?? '')}" ${extra}></div>`;
   const accOpts = (types) => accs().filter((a) => types.includes(a.type)).map((a) => [a.id, a.name]);
-  const amtBand = (color, d) => `<div class="band in gband" style="background:${color};color:${textOn(color)}"><input id="g_title" data-gf="title" value="${esc(d.title || '')}" ${KO} style="color:inherit"><input id="g_amount" data-gf="amount" inputmode="numeric" autocomplete="off" value="${d.amount ? commas(d.amount) : ''}" style="color:inherit"><button class="gcalb" aria-label="계산기" data-act="gCalc">${CALC_IC}</button><button class="x" aria-label="닫기" data-act="close">${IC.x}</button></div>`;
+  const amtBand = (color, d) => `<div class="band in gband" style="background:${color};color:${textOn(color)}"><input id="g_title" data-gf="title" value="${esc(d.title || '')}" ${KO} style="color:inherit"><input id="g_amount" data-gf="amount" ${NUM} autocomplete="off" value="${d.amount ? commas(d.amount) : ''}" style="color:inherit"><button class="gcalb" aria-label="계산기" data-act="gCalc">${CALC_IC}</button><button class="x" aria-label="닫기" data-act="close">${IC.x}</button></div>`;
   // ---------- 계산기 (내역 금액) ----------
   const CALC_IC = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="3" width="14" height="18"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg>';
   const OPS = '+−×÷';
@@ -618,7 +622,7 @@ export function setupGb(X) {
     const opts = [['1', '해당없음'], ...(card ? [2, 3, 4, 5, 6, 10, 12, 18, 24].map((n) => [String(n), `${n}개월`]) : [])];
     return `<div class="gfld"><label class="lb" for="g_inst">할부</label><select id="g_inst" data-gf="inst" ${card ? '' : 'disabled'}>${opts.map(([v, l]) => opt(v, l, String(card ? +d.inst || 1 : 1))).join('')}</select></div>`;
   };
-  const feeInp = (d) => `<div class="gfld"><label class="lb" for="g_fee">수수료</label><input id="g_fee" data-gf="fee" inputmode="numeric" autocomplete="off" value="${+d.fee ? commas(d.fee) : ''}"></div>`;
+  const feeInp = (d) => `<div class="gfld"><label class="lb" for="g_fee">수수료</label><input id="g_fee" data-gf="fee" ${NUM} autocomplete="off" value="${+d.fee ? commas(d.fee) : ''}"></div>`;
   const ynHtml = (d) => `<div class="gfld gyn"><span>지출로 잡기</span>${seg([['n', '아니요'], ['y', '예']], d.asExp ? 'y' : 'n', 'gAsExp')}</div>`;
   function txHtml() {
     const sh = S.sheet, d = sh.draft;
@@ -637,7 +641,7 @@ export function setupGb(X) {
       if (d.type === 'exp' && accOf(d.acc)?.type === 'card') {
         const n = +d.inst || 1, preset = [1, 3, 6, 12];
         const custom = sh.instCustom || !preset.includes(n);
-        h += `<div class="gfld"><span class="lb">할부</span><div class="gchips">${preset.map((k) => `<button class="${!custom && n === k ? 'on' : ''}" data-act="gInst" data-v="${k}">${k === 1 ? '일시불' : k + '개월'}</button>`).join('')}<button class="${custom ? 'on' : ''}" data-act="gInst" data-v="c">직접</button></div>${custom ? `<input data-gf="inst" inputmode="numeric" value="${n > 1 ? n : ''}" style="margin-top:8px">` : ''}${n > 1 && d.amount ? `<p class="mut" style="font-size:12.5px;margin:6px 0 0">매달 ${won(Math.floor(d.amount / n))}</p>` : ''}</div>`;
+        h += `<div class="gfld"><span class="lb">할부</span><div class="gchips">${preset.map((k) => `<button class="${!custom && n === k ? 'on' : ''}" data-act="gInst" data-v="${k}">${k === 1 ? '일시불' : k + '개월'}</button>`).join('')}<button class="${custom ? 'on' : ''}" data-act="gInst" data-v="c">직접</button></div>${custom ? `<input data-gf="inst" ${NUM} value="${n > 1 ? n : ''}" style="margin-top:8px">` : ''}${n > 1 && d.amount ? `<p class="mut" style="font-size:12.5px;margin:6px 0 0">매달 ${won(Math.floor(d.amount / n))}</p>` : ''}</div>`;
       }
     }
     h += inp('메모', 'memo', d.memo);
@@ -672,7 +676,7 @@ export function setupGb(X) {
     let h = band('#111111', `${sh.m + 1}월 예산`);
     h += `<div class="gbmode"><span>적용</span><div class="sg">${[['cont', `${sh.m + 1}월부터 계속`], ['only', `${sh.m + 1}월만`]].map(([k, l]) => `<button class="${sh.mode === k ? 'on' : ''}" data-act="gBudMode" data-v="${k}">${l}</button>`).join('')}</div></div>`;
     h += `<table class="gct"><thead><tr><th>분류</th><th>지난달</th><th>${sh.m + 1}월</th></tr></thead><tbody>`;
-    const cell = (k, c) => { const v = b[k]; const ov = sh.mode === 'only' && isOver(k, sh.y, sh.m, B); return `<td class="v"><input id="gb_${k.replace(':', '_')}" data-gb="${k}" data-c="${c}" inputmode="numeric" autocomplete="off" class="${ov ? 'ov' : ''}" value="${v ? commas(v) : ''}"></td>`; };
+    const cell = (k, c) => { const v = b[k]; const ov = sh.mode === 'only' && isOver(k, sh.y, sh.m, B); return `<td class="v"><input id="gb_${k.replace(':', '_')}" data-gb="${k}" data-c="${c}" ${NUM} autocomplete="off" class="${ov ? 'ov' : ''}" value="${v ? commas(v) : ''}"></td>`; };
     catList('exp').forEach((c) => {
       const pv = budAt('c:' + c.id, py, pm, B);
       h += `<tr class="c"><td>${esc(c.name)}</td><td class="p">${pv ? won(pv) : ''}</td>${cell('c:' + c.id, c.id)}</tr>`;
@@ -688,14 +692,14 @@ export function setupGb(X) {
     const sh = S.sheet, B = sh.B, k = sh.k, y = sh.y;
     const name = k.startsWith('c:') ? catOf('exp', k.slice(2))?.name : catName('exp', catList('exp').find((c) => (c.subs || []).some((x) => x.id === k))?.id, k);
     let h = band('#111111', name || '');
-    h += `<div class="gform"><div class="gfld"><label class="lb" for="g_base">기본 예산 (${sh.m0 + 1}월부터)</label><div class="gbedit"><input id="g_base" data-gk="base" inputmode="numeric" value="${sh.base ? commas(sh.base) : ''}"><button class="btn sm pri" data-act="gBkBase">저장</button></div></div></div>`;
+    h += `<div class="gform"><div class="gfld"><label class="lb" for="g_base">기본 예산 (${sh.m0 + 1}월부터)</label><div class="gbedit"><input id="g_base" data-gk="base" ${NUM} value="${sh.base ? commas(sh.base) : ''}"><button class="btn sm pri" data-act="gBkBase">저장</button></div></div></div>`;
     h += `<div class="gyrnav"><button class="ico" aria-label="이전 해" data-act="gBkY" data-v="-1">${IC.l}</button><b>${y}</b><button class="ico" aria-label="다음 해" data-act="gBkY" data-v="1">${IC.r}</button></div>`;
     const cl = curLabel();
     for (let m = 11; m >= 0; m--) {
       const v = budAt(k, y, m, B), o = isOver(k, y, m, B);
       const cur = cl[0] === y && cl[1] === m;
       h += `<button class="gbm ${cur ? 'cur' : ''} ${o ? 'ch' : ''}" data-act="gBkMonth" data-v="${m}"><span>${m + 1}월</span><span class="v">${v ? won(v) : '–'}${o ? '<i>따로</i>' : ''}</span></button>`;
-      if (sh.edit === m) h += `<div class="gbedit"><input data-gk="over" inputmode="numeric" value="${sh.ov ? commas(sh.ov) : ''}"><button class="btn sm" data-act="gBkOff">기본으로</button><button class="btn sm pri" data-act="gBkOver">저장</button></div>`;
+      if (sh.edit === m) h += `<div class="gbedit"><input data-gk="over" ${NUM} value="${sh.ov ? commas(sh.ov) : ''}"><button class="btn sm" data-act="gBkOff">기본으로</button><button class="btn sm pri" data-act="gBkOver">저장</button></div>`;
     }
     return h + errLine(sh);
   }
@@ -705,9 +709,9 @@ export function setupGb(X) {
     let h = `<div class="band in" style="background:${col};color:${textOn(col)}"><input id="g_name" data-gf="name" value="${esc(a.name || '')}" ${KO} style="color:inherit"><button class="x" aria-label="닫기" data-act="close">${IC.x}</button></div><div class="gform">`;
     h += seg([['bank', '통장'], ['saving', '저축'], ['card', '신용카드'], ['loan', '대출']], a.type, 'gAccType');
     h += colField(sh, col);
-    if (a.type !== 'card') h += `<div class="gfld"><label class="lb" for="g_bal">${a.type === 'loan' ? '남은 금액' : '현재 잔액'}</label><input id="g_bal" data-gf="bal" inputmode="numeric" value="${a.bal != null ? commas(a.bal) : ''}"></div>`;
+    if (a.type !== 'card') h += `<div class="gfld"><label class="lb" for="g_bal">${a.type === 'loan' ? '남은 금액' : '현재 잔액'}</label><input id="g_bal" data-gf="bal" ${NUM} value="${a.bal != null ? commas(a.bal) : ''}"></div>`;
     if (a.type === 'loan') {
-      h += `<div class="two">${inp('은행', 'bank', a.bank)}${inp('금리 (%)', 'rate', a.rate, 'text', 'inputmode="decimal"')}</div>`;
+      h += `<div class="two">${inp('은행', 'bank', a.bank)}${inp('금리 (%)', 'rate', a.rate, 'text', NUMD)}</div>`;
       h += `<div class="two">${inp('대출일', 'lfrom', a.lfrom, 'date')}${inp('만기일', 'lto', a.lto, 'date')}</div>`;
     }
     if (!sh.isNew) {

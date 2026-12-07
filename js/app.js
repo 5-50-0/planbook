@@ -8,7 +8,7 @@ import { occItems, occDates, nextOcc, ruleText, lunarToSolar } from './routine.j
 import { writeXlsx, buildIcs, downloadBlob, stampName } from './export.js';
 import { setupGb } from './gb.js';
 
-export const APP_VERSION = '1.8.4';
+export const APP_VERSION = '1.8.5';
 
 const NI = {
   month: '<rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="M3.5 9.5h17M8 2.5v4M16 2.5v4"/><circle cx="8" cy="14" r=".6"/><circle cx="12" cy="14" r=".6"/><circle cx="16" cy="14" r=".6"/><circle cx="8" cy="17.3" r=".6"/><circle cx="12" cy="17.3" r=".6"/>',
@@ -2012,7 +2012,13 @@ const TD_ACT = {
       const r0 = S.routines.find((x) => x.id === rid);
       if (!r0) return;
       const r = clone(r0); r.st = r.st || {};
-      if (r.st[d] === 'done') { delete r.st[d]; if (r.mv) { delete r.mv[d]; if (!Object.keys(r.mv).length) delete r.mv; } } else r.st[d] = 'done';
+      if (r.st[d] === 'done') { delete r.st[d]; if (r.mv) { delete r.mv[d]; if (!Object.keys(r.mv).length) delete r.mv; } }
+      else {
+        r.st[d] = 'done';
+        // 반복 할 일도 체크한 날 = 완료한 날 (체크 풀면 원래 날짜로)
+        const t = todayStr();
+        if (d !== t) { r.mv = r.mv || {}; r.mv[d] = t; }
+      }
       save('routines', r);
       return;
     }

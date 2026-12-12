@@ -8,7 +8,7 @@ import { occItems, occDates, nextOcc, ruleText, lunarToSolar } from './routine.j
 import { writeXlsx, buildIcs, downloadBlob, stampName } from './export.js';
 import { setupGb } from './gb.js';
 
-export const APP_VERSION = '1.8.5';
+export const APP_VERSION = '1.9.0';
 
 const NI = {
   month: '<rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="M3.5 9.5h17M8 2.5v4M16 2.5v4"/><circle cx="8" cy="14" r=".6"/><circle cx="12" cy="14" r=".6"/><circle cx="16" cy="14" r=".6"/><circle cx="8" cy="17.3" r=".6"/><circle cx="12" cy="17.3" r=".6"/>',
@@ -1222,7 +1222,7 @@ function renderGb() {
     html = `<div class="wide gb"><nav class="side">${modeSwitch()}${G.sideItems()}<div class="grow"></div><button class="mi sync ${S.syncing ? 'spin' : ''}" data-act="sync">${IC.sync}<span>동기화</span><small>${S.syncAt ? fmtAt(S.syncAt).slice(11) : ''}</small></button><button class="mi set ${S.gbView === 'set' ? 'on' : ''}" data-act="gView" data-v="set">${G.setIcon()}머니북 설정</button></nav><main class="main">${page}</main>${G.rpanel()}${sheetHtml()}</div>`;
   } else {
     const fab = G.showFab() ? `<button class="fab" aria-label="추가" data-act="gFab">${IC.plus}</button>` : '';
-    html = `<div class="phone gb"><div class="page">${popTitle(page)}</div>${S.gbView !== 'set' ? `<nav class="nav n4">${G.navTabs()}</nav>` : ''}${fab}${modePopHtml()}${sheetHtml()}</div>`;
+    html = `<div class="phone gb"><div class="page">${popTitle(page)}</div>${S.gbView !== 'set' ? `<nav class="nav n5">${G.navTabs()}</nav>` : ''}${fab}${modePopHtml()}${sheetHtml()}</div>`;
   }
   if (S.toast) html += `<div class="toast">${esc(S.toast)}</div>`;
   return html;

@@ -420,6 +420,7 @@ html.dark .sitem.lift{box-shadow:0 6px 18px rgba(255,255,255,.25)}
 .mpop button span{flex:1;text-align:left}
 .mpop button>svg{width:18px;height:18px}
 .nav.n4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.nav.n5{grid-template-columns:repeat(5,minmax(0,1fr))}
 
 /* ---------- 가계부 ---------- */
 .gin{color:#1F4FB8}.gout{color:#C0392B}.mut{color:#6B6B6B}
@@ -790,3 +791,13 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--pc-mid)}
 .gtabs,.wide .gtabs{margin-top:0}
 .gsal{padding-top:14px}
 .wide .gpad.gsal,.gpad.gsal{padding-top:16px}
+/* 머니북 메모 */
+.gmemo{display:flex;flex-direction:column;gap:8px;padding-top:2px}
+.wide .gmemo{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));align-items:start}
+.gmm{display:block;width:100%;text-align:left;background:var(--fill);border:0;border-radius:12px;padding:12px 14px;cursor:pointer}
+.gmm.pin{background:var(--pc-soft);box-shadow:inset 0 0 0 1.5px var(--pc-mid)}
+.gmm .tx{font-size:15px;line-height:1.5;white-space:pre-wrap;word-break:break-all;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.gmm .pn{width:14px;height:14px;vertical-align:-2px;margin-right:4px;color:var(--pc)}
+.gmm small{display:block;color:#999;font-size:12px;margin-top:4px}
+.gempty{color:#999;text-align:center;padding:40px 0;margin:0}
+.gmta{height:180px;margin-top:4px}

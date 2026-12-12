@@ -22,6 +22,7 @@ export function setupGb(X) {
     book: '<rect x="4.5" y="3.5" width="15" height="17" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/>',
     bud: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12l6 6"/>',
     asset: '<rect x="3.5" y="6" width="17" height="13" rx="2.5"/><path d="M3.5 10h17M15 14.5h2.5"/>',
+    memo: '<path d="M5.5 3.5h9l4 4v13h-13z"/><path d="M14.5 3.5v4h4M8.5 12h7M8.5 16h5"/>',
     stat: '<path d="M4 20h16"/><rect x="5" y="12" width="3" height="6" rx="1"/><rect x="10.5" y="8" width="3" height="10" rx="1"/><rect x="16" y="5" width="3" height="13" rx="1"/>',
     set: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3.6 15H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 9.7 4.4V4a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/>',
   };
@@ -539,6 +540,29 @@ export function setupGb(X) {
     return h + '</div>';
   }
 
+  // ---------- 메모 (gbConf 안에 kind: 'memo' 문서로 한 장씩 보관. id = main 인 설정과 섞이지 않음) ----------
+  const PIN = '<svg class="pn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-label="고정"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/></svg>';
+  const memos = () => S.gbConf.filter((x) => x.kind === 'memo')
+    .sort((a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || (b.updated || b.created || 0) - (a.updated || a.created || 0));
+  const mdOf = (t) => { const d = new Date(t || Date.now()); return `${d.getMonth() + 1}.${String(d.getDate()).padStart(2, '0')}`; };
+  function memoPage() {
+    const plus = `<button class="ico plus" aria-label="메모 추가" data-act="gMemoNew">${IC.plus}</button>`;
+    const t = wide() ? `<div class="tools">${plus}</div>` : tools('', '').replace('<div class="tools">', `<div class="tools">${plus}`);
+    const l = memos();
+    const list = l.length
+      ? l.map((m) => `<button class="gmm ${m.pin ? 'pin' : ''}" data-act="gMemoOpen" data-id="${esc(m.id)}"><span class="tx">${m.pin ? PIN : ''}${esc(m.text || '')}</span><small>${mdOf(m.updated || m.created)}</small></button>`).join('')
+      : '<p class="gempty">메모를 추가해 보세요</p>';
+    return headWord('메모', '', t) + `<div class="gpad gbot gmemo">${list}</div>`;
+  }
+  function memoHtml() {
+    const sh = S.sheet, d = sh.draft;
+    let h = band(X.pointColor ? X.pointColor() : '#111111', '메모') + '<div class="gform">';
+    h += `<textarea id="g_text" class="gmta" data-gf="text" aria-label="메모" ${KO}>${esc(d.text || '')}</textarea>`;
+    h += `<div class="acrow"><span>위에 고정</span><button class="swt ${d.pin ? 'on' : ''}" role="switch" aria-checked="${!!d.pin}" aria-label="위에 고정" data-act="gMemoPin"><i></i></button></div>`;
+    h += '</div>' + errLine(sh) + `<div class="acts">${sh.isNew ? '<button class="btn" data-act="close">닫기</button>' : `<button class="btn del" data-act="gMemoDel">${S.delArm ? '정말 삭제' : '삭제'}</button>`}<button class="btn pri" data-act="gMemoSave">저장</button></div>`;
+    return h;
+  }
+
   function lockPage() {
     return `<div class="head"><div class="big"><h1 class="word">머니북</h1></div></div><div class="gpad"><div class="lockbox">${IC.lock}<b>머니북</b><button class="btn pri" data-act="gUnlock">열기</button></div></div>`;
   }
@@ -547,7 +571,7 @@ export function setupGb(X) {
   function page() {
     if (locked()) return lockPage();
     const V = S.gbView;
-    return V === 'bud' ? budPage() : V === 'asset' ? assetPage() : V === 'stat' ? statPage() : V === 'set' ? setPage() : bookPage();
+    return V === 'bud' ? budPage() : V === 'asset' ? assetPage() : V === 'stat' ? statPage() : V === 'memo' ? memoPage() : V === 'set' ? setPage() : bookPage();
   }
   function rpanel() {
     if (locked() || S.gbView !== 'book' || S.gbTab !== 'cal') return '';
@@ -555,7 +579,7 @@ export function setupGb(X) {
     const l = entries(d, d);
     return `<aside class="rpanel"><p class="dt ${dayClass(d)}">${fmtMD(d)}${HOLIDAYS[d] ? ' · ' + HOLIDAYS[d] : ''}</p><p class="dn">${parse(d).getDate()}</p>${dayListG(d)}${l.length ? `<div class="gdt"><span>이날 합계</span>${dayTotal(l) || '0'}</div>` : ''}<button class="btn sm" style="margin-top:10px" data-act="gNew" data-d="${d}">추가</button></aside>`;
   }
-  const MENU = [['book', '데일리'], ['bud', '버짓북'], ['asset', '에셋북'], ['stat', '리포트']];
+  const MENU = [['book', '데일리'], ['bud', '버짓북'], ['asset', '에셋북'], ['stat', '리포트'], ['memo', '메모']];
   const sideItems = () => MENU.map(([k, l]) => `<button class="mi ${S.gbView === k ? 'on' : ''}" data-act="gView" data-v="${k}">${gIc(k)}${l}</button>`).join('');
   const navTabs = () => MENU.map(([k, l]) => `<button class="${S.gbView === k ? 'on' : ''}" data-act="gView" data-v="${k}">${gIc(k)}<span>${l}</span></button>`).join('');
   const showFab = () => !locked() && S.gbView === 'book' && S.gbTab !== 'mon';
@@ -759,7 +783,7 @@ export function setupGb(X) {
   }
   const dayHtml = () => { const d = S.sheet.d; return `${band('#111111', `${fmtMD(d)}${HOLIDAYS[d] ? ' · ' + HOLIDAYS[d] : ''}`)}<div style="margin-top:12px">${dayListG(d)}</div><button class="btn pri" style="width:100%;margin-top:8px" data-act="gNew" data-d="${d}">추가</button>`; };
   const xlsxHtml = () => { const sh = S.sheet; return `${band('#111111', '머니북 엑셀로 내보내기')}<div class="gform"><div class="two">${inp('시작', 'from', sh.from, 'date')}${inp('끝', 'to', sh.to, 'date')}</div></div>${errLine(sh)}<div class="acts"><button class="btn pri" data-act="gXlsxGo">내보내기</button></div>`; };
-  const sheets = { gtx: () => txHtml() + calcPad(S.sheet), gfx: () => fxHtml() + calcPad(S.sheet), gbud: budHtml, gbkey: budKeyHtml, gacc: accHtml, gcat: catHtml, gpick: pickHtml, gday: dayHtml, gxlsx: xlsxHtml };
+  const sheets = { gtx: () => txHtml() + calcPad(S.sheet), gfx: () => fxHtml() + calcPad(S.sheet), gbud: budHtml, gbkey: budKeyHtml, gacc: accHtml, gcat: catHtml, gpick: pickHtml, gday: dayHtml, gxlsx: xlsxHtml, gmemo: memoHtml };
 
   function refCount(kind, id) {
     if (kind === 'acc') return S.gbTx.filter((t) => t.acc === id || t.to === id).length + S.gbFixed.filter((t) => t.acc === id || t.to === id).length;
@@ -796,6 +820,18 @@ export function setupGb(X) {
     gAddOn: (el) => { S.gbSel = el.dataset.d; ACT.gNew(el); },
     gNew: (el) => { if (!guardAcc()) return; ensureConf(); const sh = { kind: 'gtx', isNew: true, draft: newTx(el?.dataset?.d || (S.gbView === 'book' && wide() ? S.gbSel : todayStr())) }; if (S.sheet) { S.sheet = sh; render(); } else openSheet(sh); },
     gFab: () => ACT.gNew(null),
+    gMemoNew: () => { openSheet({ kind: 'gmemo', isNew: true, draft: { id: 'memo_' + uid(), kind: 'memo', text: '', pin: false, created: Date.now() } }); setTimeout(() => document.getElementById('g_text')?.focus(), 30); },
+    gMemoOpen: (el) => { const m = S.gbConf.find((x) => x.id === el.dataset.id); if (m) openSheet({ kind: 'gmemo', isNew: false, draft: clone(m) }); },
+    gMemoPin: () => { const d = S.sheet.draft; const ta = document.getElementById('g_text'); if (ta) d.text = ta.value; d.pin = !d.pin; render(); },
+    gMemoSave: () => {
+      const sh = S.sheet, d = sh.draft;
+      const ta = document.getElementById('g_text'); if (ta) d.text = ta.value;
+      d.text = (d.text || '').replace(/\s+$/, '');
+      if (!d.text.trim()) { sh.err = '내용을 적어 주세요.'; render(); return; }
+      if (!save('gbConf', { ...d, kind: 'memo', updated: Date.now() })) { sh.err = FAIL; render(); return; }
+      closeSheet();
+    },
+    gMemoDel: () => { if (!armDel()) return; D.deleteDocIn(U(), 'gbConf', S.sheet.draft.id); closeSheet(); },
     gTxOpen: (el) => { const t = S.gbTx.find((x) => x.id === el.dataset.id); if (!t) return; const sh = { kind: 'gtx', isNew: false, draft: { inst: 1, ...clone(t) } }; if (S.sheet) { S.sheet = sh; S.delArm = false; render(); } else openSheet(sh); },
     gTxType: (el) => { const d = S.sheet.draft; d.type = el.dataset.v; d.cat = ''; d.sub = ''; if (d.type !== 'exp') d.inst = 1; if (d.type !== 'exp' && accOf(d.acc)?.type === 'card') d.acc = accs().find((a) => a.type === 'bank' || a.type === 'saving')?.id || ''; render(); },
     gSug: (el) => {
@@ -1019,6 +1055,7 @@ export function setupGb(X) {
       try {
         await writeXlsx(`플랜북_머니북_${sh.from.replace(/-/g, '')}-${sh.to.replace(/-/g, '')}.xlsx`, [
           { name: '내역', headers: ['날짜', '구분', '금액', '대분류', '소분류', '내용', '통장 · 카드', '받는 통장', '할부 · 고정', '메모'], widths: [12, 6, 12, 10, 12, 24, 14, 14, 10, 30], rows },
+          { name: '메모', headers: ['날짜', '고정', '메모'], widths: [12, 6, 60], rows: memos().map((m) => { const t = new Date(m.updated || m.created || Date.now()); return [ymd(t), m.pin ? '고정' : '', m.text || '']; }) },
           { name: `${y} 연간표`, headers: ['항목', ...Array.from({ length: 12 }, (_, i) => `${i + 1}월`), '합계'], widths: [16, ...Array(13).fill(12)], rows: yr },
         ]);
         closeSheet();

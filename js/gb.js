@@ -115,13 +115,17 @@ export function setupGb(X) {
     S.gbTx.forEach((t) => pushSplit(out, t, t.date, from, to, { src: 'tx', key: t.id }));
     S.gbFixed.forEach((f) => {
       if (!f.start) return;
-      const s = parse(f.start); const last = f.end && f.end < to ? f.end : to;
+      // ov: { 원래날짜: 옮긴날짜 }, skip: { 원래날짜: true } → 그 달 한 번만 옮기거나 빼기
+      const ov = f.ov || {}, skip = f.skip || {};
+      let lim = to; Object.keys(ov).forEach((k) => { if (ov[k] <= to && k > lim) lim = k; });
+      const s = parse(f.start); const last = f.end && f.end < lim ? f.end : lim;
       for (let i = 0; i < 1200; i++) {
         const d = mkDate(s.getFullYear(), s.getMonth() + i, +f.day || s.getDate());
         if (d > last) break;
-        if (d < f.start) continue;
-        if (instN(f) === 1 && d < from) continue;
-        pushSplit(out, f, d, from, to, { src: 'fx', key: `${f.id}~${d}`, fixed: true });
+        if (d < f.start || skip[d]) continue;
+        const dd = ov[d] || d;
+        if (instN(f) === 1 && (dd < from || dd > to)) continue;
+        pushSplit(out, f, dd, from, to, { src: 'fx', key: `${f.id}~${d}`, fixed: true, occ: d });
       }
     });
     return out;
@@ -180,7 +184,7 @@ export function setupGb(X) {
     const sub = e.type === 'tr' ? `${e.asExp ? esc(catName('exp', e.cat, e.sub)) + ' · ' : ''}${esc(accName(e.acc))} → ${esc(accName(e.to))}` : `${esc(catName(e.type, e.cat, e.sub))} · ${esc(accName(e.acc))}`;
     const extra = [e.n ? `${e.n}개월 할부 ${e.k}회 · 전체 ${won(e.total)}` : '', e.type === 'tr' && +e.fee ? `수수료 ${won(e.fee)} 포함` : '', e.fixed ? '고정' : ''].filter(Boolean).join(' · ');
     const amt = e.type === 'inc' ? `<span class="gin">+${won(e.amount)}</span>` : isE(e) ? `-${won(amtE(e))}` : won(amtE(e));
-    const act = e.src === 'fx' ? `data-act="gFxOpen" data-id="${e.id}"` : `data-act="gTxOpen" data-id="${e.id}"`;
+    const act = e.src === 'fx' ? `data-act="gFxOpen" data-id="${e.id}" data-d="${e.occ || ''}"` : `data-act="gTxOpen" data-id="${e.id}"`;
     return `<button class="gtx ${e.date > todayStr() ? 'fut' : ''}" ${act}><span class="t">${esc(e.title || (e.type === 'tr' ? '이체' : catName(e.type, e.cat, e.sub)))}<small>${sub}</small></span><span class="a ${e.type === 'tr' && !e.asExp ? 'tr' : ''}">${amt}${extra ? `<small>${extra}</small>` : ''}</span></button>`;
   };
   const dayTotal = (l) => { const v = incOf(l) - expOf(l); return v ? `<span class="${v < 0 ? 'gout' : 'gin'}">${sgn(v)}</span>` : ''; };
@@ -359,7 +363,7 @@ export function setupGb(X) {
       const v = fx(e), i = past.indexOf(e);
       const sub = e.type === 'tr' ? (e.acc === a.id ? `→ ${esc(accName(e.to))}` : `← ${esc(accName(e.acc))}`) : esc(catName(e.type, e.cat, e.sub));
       const extra = e.n ? ` · ${e.n}개월 중 ${e.k}회` : '';
-      const act = e.src === 'fx' ? `data-act="gFxOpen" data-id="${e.id}"` : `data-act="gTxOpen" data-id="${e.id}"`;
+      const act = e.src === 'fx' ? `data-act="gFxOpen" data-id="${e.id}" data-d="${e.occ || ''}"` : `data-act="gTxOpen" data-id="${e.id}"`;
       h += `<button class="gadr ${e.date > t ? 'fut' : ''}" ${act}><span class="t">${esc(e.title || (e.type === 'tr' ? '이체' : catName(e.type, e.cat, e.sub)))}<small>${sub}${extra}</small></span><span class="a"><span class="${v > 0 ? 'gin' : v < 0 ? 'gout' : ''}">${v > 0 ? '+' : ''}${won(v)}</span>${runs.has(i) && i >= 0 ? `<small>${won(runs.get(i))}</small>` : ''}</span></button>`;
     });
     return h + '</div>';
@@ -675,7 +679,9 @@ export function setupGb(X) {
   function fxHtml() {
     const sh = S.sheet, d = sh.draft;
     const color = '#111111';
-    let h = amtBand(color, d) + `<div class="gform">${seg([['exp', '고정 지출'], ['tr', '고정 이체']], d.type, 'gFxType')}`;
+    let h = amtBand(color, d) + `<div class="gform">`;
+    if (sh.occ) h += `<div class="gmo">${inp(`${+sh.occ.slice(5, 7)}월 납부일`, '_occ', d._occ || (d.ov || {})[sh.occ] || sh.occ, 'date')}</div>`;
+    h += seg([['exp', '고정 지출'], ['tr', '고정 이체']], d.type, 'gFxType');
     const daySel = sel('반복', 'day', Array.from({ length: 31 }, (_, i) => [String(i + 1), `매월 ${i + 1}일`]), String(d.day));
     // 왼쪽 줄: 보내는 통장(결제 방법) - 대분류 - 반복 - 시작일 - 지출로 잡기
     if (d.type === 'tr') h += `<div class="two">${sel('보내는 통장', 'acc', accOpts(['bank', 'saving']), d.acc, '고르기')}${sel('받는 통장', 'to', accOpts(['bank', 'saving']), d.to, '고르기')}</div>`;
@@ -685,7 +691,13 @@ export function setupGb(X) {
     h += `<div class="two">${inp('시작일', 'start', d.start, 'date')}${inp('종료일', 'end', d.end, 'date')}</div>`;
     if (d.type === 'tr') h += ynHtml(d);
     h += inp('메모', 'memo', d.memo);
-    h += '</div>' + errLine(sh) + `<div class="acts">${sh.isNew ? '<button class="btn" data-act="close">닫기</button>' : `<button class="btn del" data-act="gFxDel">${S.delArm ? '정말 삭제' : '삭제'}</button>`}<button class="btn pri" data-act="gFxSave">저장</button></div>`;
+    // 목록에서 열었을 때: 옮기거나 뺀 달 보여 주고 되돌리기
+    const adj = sh.occ ? [] : [...Object.keys(d.skip || {}).map((k) => [k, '']), ...Object.keys(d.ov || {}).map((k) => [k, d.ov[k]])].sort((a, b) => (a[0] < b[0] ? -1 : 1));
+    if (adj.length) h += `<div class="gfld"><span class="lb">이번만 바꾼 달</span><div class="gadj">${adj.map(([k, v]) => `<div><span>${k.slice(0, 7).replace('-', '.')}월 · ${v ? `${md(k)} → ${md(v)}` : '건너뜀'}</span><button class="btn sm" data-act="gFxUndo" data-k="${k}">되돌리기</button></div>`).join('')}</div></div>`;
+    h += '</div>' + errLine(sh);
+    const mo = sh.occ ? `${+sh.occ.slice(5, 7)}월` : '';
+    const lb = (k, t) => (S.delArm === k ? '정말 삭제' : t);
+    h += `<div class="acts">${sh.isNew ? '<button class="btn" data-act="close">닫기</button>' : sh.occ ? `<button class="btn del" data-act="gFxSkip">${lb('skip', mo + '만 삭제')}</button><button class="btn del" data-act="gFxDel">${lb('all', '전체 삭제')}</button>` : `<button class="btn del" data-act="gFxDel">${lb('all', '삭제')}</button>`}<button class="btn pri" data-act="gFxSave">저장</button></div>`;
     return h;
   }
   function budFill(sh) {
@@ -881,7 +893,7 @@ export function setupGb(X) {
     },
     gTxDel: () => { if (!armDel()) return; D.deleteDocIn(U(), 'gbTx', S.sheet.draft.id); closeSheet(); },
     gFxNew: () => { if (!guardAcc()) return; ensureConf(); openSheet({ kind: 'gfx', isNew: true, draft: { id: uid(), type: 'exp', title: '', amount: 0, day: 25, start: todayStr(), end: '', acc: accs()[0]?.id || '', to: '', cat: '', sub: '', memo: '', created: Date.now() } }); },
-    gFxOpen: (el) => { const f = S.gbFixed.find((x) => x.id === el.dataset.id); if (!f) return; const sh = { kind: 'gfx', isNew: false, draft: clone(f) }; if (S.sheet) { S.sheet = sh; S.delArm = false; render(); } else openSheet(sh); },
+    gFxOpen: (el) => { const f = S.gbFixed.find((x) => x.id === el.dataset.id); if (!f) return; const sh = { kind: 'gfx', isNew: false, draft: clone(f), occ: el.dataset.d || '' }; if (S.sheet) { S.sheet = sh; S.delArm = false; render(); } else openSheet(sh); },
     gFxType: (el) => { const d = S.sheet.draft; d.type = el.dataset.v; d.cat = ''; d.sub = ''; if (d.type === 'tr' && accOf(d.acc)?.type === 'card') d.acc = accs().find((a) => a.type === 'bank' || a.type === 'saving')?.id || ''; render(); },
     gFxSave: () => {
       const sh = S.sheet, d = { ...sh.draft };
@@ -896,10 +908,32 @@ export function setupGb(X) {
       if (!d.start) { sh.err = '시작일을 골라 주세요.'; render(); return; }
       if (d.end && d.end < d.start) { sh.err = '종료일이 시작일보다 빨라요.'; render(); return; }
       d.day = +d.day || 1;
+      if (sh.occ) {
+        const nd = d._occ || (d.ov || {})[sh.occ] || sh.occ;
+        d.ov = { ...(d.ov || {}) };
+        if (nd && nd !== sh.occ) d.ov[sh.occ] = nd; else delete d.ov[sh.occ];
+      }
+      delete d._occ;
+      if (d.ov && !Object.keys(d.ov).length) delete d.ov;
       if (!save('gbFixed', d)) { sh.err = FAIL; render(); return; }
       closeSheet();
     },
-    gFxDel: () => { if (!armDel()) return; D.deleteDocIn(U(), 'gbFixed', S.sheet.draft.id); closeSheet(); },
+    gFxDel: () => { if (S.delArm !== 'all') { S.delArm = 'all'; render(); return; } D.deleteDocIn(U(), 'gbFixed', S.sheet.draft.id); closeSheet(); },
+    // 달력에서 연 회차만 빼기 (다른 달은 그대로)
+    gFxSkip: () => {
+      if (S.delArm !== 'skip') { S.delArm = 'skip'; render(); return; }
+      const sh = S.sheet, f = S.gbFixed.find((x) => x.id === sh.draft.id); if (!f) return;
+      const n = clone(f); n.skip = { ...(n.skip || {}), [sh.occ]: true };
+      if (n.ov) { delete n.ov[sh.occ]; if (!Object.keys(n.ov).length) delete n.ov; }
+      if (!save('gbFixed', n)) { sh.err = FAIL; render(); return; }
+      closeSheet(); toast(`${+sh.occ.slice(5, 7)}월만 뺐어요`);
+    },
+    gFxUndo: (el) => {
+      const d = S.sheet.draft, k = el.dataset.k;
+      if (d.skip) { delete d.skip[k]; if (!Object.keys(d.skip).length) delete d.skip; }
+      if (d.ov) { delete d.ov[k]; if (!Object.keys(d.ov).length) delete d.ov; }
+      render();
+    },
     gBudEdit: (el) => {
       ensureConf();
       const p = period(S.gbBudOff || 0);

@@ -801,3 +801,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--pc-mid)}
 .gmm small{display:block;color:#999;font-size:12px;margin-top:4px}
 .gempty{color:#999;text-align:center;padding:40px 0;margin:0}
 .gmta{height:180px;margin-top:4px}
+/* 고정 항목: 이번만 바꾼 달 */
+.gadj{display:flex;flex-direction:column;gap:6px}
+.gadj>div{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--fill);border-radius:10px;padding:6px 6px 6px 12px;font-size:14px}
+.gadj .btn.sm{margin:0;background:#fff}
